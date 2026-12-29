@@ -285,3 +285,8 @@
     animation: none;
   }
 }
+
+/* Focus Mode hides page chrome without unmounting it (FocusModeButton). */
+:root[data-focus-mode] [data-focus-hide] {
+  display: none;
+}

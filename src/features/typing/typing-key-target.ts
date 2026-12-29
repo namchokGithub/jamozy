@@ -5,6 +5,14 @@ const EDITABLE = 'input, textarea, select, [contenteditable="true"]'
 const OPEN_OVERLAY = '[role="dialog"], [role="menu"], [role="listbox"]'
 const SPACE_ACTIVATED = 'button, summary, [role="button"]'
 
+/** Marks an open popover that Esc closes before anything behind it. */
+const OPEN_POPOVER = '[data-open-popover]'
+
+/** True while something open on the page should take Esc for itself. */
+export function escapeBelongsToOverlay(): boolean {
+  return document.querySelector(`${OPEN_OVERLAY}, ${OPEN_POPOVER}`) !== null
+}
+
 /**
  * True when a key press is meant for another control on the page, such as the
  * sign-in fields, so the typing session must leave it alone.

@@ -12,6 +12,10 @@ import type { HomeContent } from '../../domain/models/home-content'
 import type { Progress } from '../../domain/models/progress'
 import { SnackbarProvider } from '../../components/ui/SnackbarProvider'
 import HomePlayer from './HomePlayer'
+import {
+  updateWorkspacePreferences,
+  WORKSPACE_DEFAULTS,
+} from '../typing/workspace-preferences'
 import { useHomePlayerStore } from './home-player-store'
 import { HomeServicesProvider, type HomeServices } from './home-services'
 
@@ -137,6 +141,7 @@ const lessonCard = (lessonTitle: string) =>
 describe('HomePlayer', () => {
   afterEach(() => vi.unstubAllGlobals())
   beforeEach(() => {
+    updateWorkspacePreferences(WORKSPACE_DEFAULTS)
     localStorage.clear()
     playSound.mockClear()
     useHomePlayerStore.setState({
@@ -195,6 +200,19 @@ describe('HomePlayer', () => {
     const show = screen.getByRole('button', { name: 'Show lesson list' })
     expect(show).toHaveFocus()
     fireEvent.click(show)
+
+    expect(lessonCard('First')).toBeInTheDocument()
+    expect(useHomePlayerStore.getState().session).toBe(session)
+  })
+
+  it('hides the lesson list in Focus Mode without restarting the session', () => {
+    setup()
+    const session = useHomePlayerStore.getState().session
+    fireEvent.click(screen.getByRole('button', { name: 'Enter focus mode' }))
+    expect(screen.queryByRole('button', { name: /First/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /lesson list/ })).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
 
     expect(lessonCard('First')).toBeInTheDocument()
     expect(useHomePlayerStore.getState().session).toBe(session)

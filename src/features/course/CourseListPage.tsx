@@ -44,7 +44,7 @@ export default function CourseListPage() {
       </div>
 
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between" data-focus-hide>
           <Link
             to="/"
             className="flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
@@ -104,7 +104,10 @@ export default function CourseListPage() {
           </Await>
         </Suspense>
 
-        <section className="relative mt-8 overflow-hidden rounded-3xl bg-card px-6 py-6 shadow-card select-none! sm:px-8">
+        <section
+          data-focus-hide
+          className="relative mt-8 overflow-hidden rounded-3xl bg-card px-6 py-6 shadow-card select-none! sm:px-8"
+        >
           <div className="relative max-w-xl sm:pr-32">
             <p className="flex items-center gap-2 text-sm font-semibold text-coral-600">
               <Sparkles aria-hidden="true" size={16} />
@@ -343,7 +346,7 @@ function LearningPathSection({
   dueReviewCount: number
 }) {
   return (
-    <>
+    <div data-focus-hide>
       {dueReviewCount > 0 && (
         <Link
           to="/review"
@@ -431,13 +434,14 @@ function LearningPathSection({
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }
 
 function LearningPathPlaceholder() {
   return (
     <div
+      data-focus-hide
       className="mt-10 grid gap-4 sm:grid-cols-2 select-none!"
       aria-hidden="true"
     >

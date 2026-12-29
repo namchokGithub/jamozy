@@ -15,6 +15,7 @@ export function PageHeading({
 }: PageHeadingProps) {
   return (
     <header
+      data-focus-hide
       className={`rounded-3xl border border-line-soft bg-card px-6 py-8 shadow-card ${className}`}
     >
       <p className="text-sm font-semibold text-coral-600">{eyebrow}</p>

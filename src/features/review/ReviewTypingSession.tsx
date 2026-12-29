@@ -9,6 +9,7 @@ import {
   reviewSessionBody,
   type CompletedTypingSession,
 } from './review-session-body'
+import FocusModeButton from '../typing/FocusModeButton'
 import StageTarget from '../typing/StageTarget'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import { Button } from '../../components/ui/Button'
@@ -144,9 +145,12 @@ export default function ReviewTypingSession<Outcome extends object>({
       data-typing-area
       tabIndex={-1}
     >
-      <p className="text-sm font-semibold text-coral-600">
-        {progress.current} / {progress.total}
-      </p>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-coral-600">
+          {progress.current} / {progress.total}
+        </p>
+        <FocusModeButton />
+      </div>
 
       <StageTarget
         session={session.currentSession}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TypingSessionState } from '../../domain/korean/typing-session'
+import FocusModeButton from './FocusModeButton'
 import StageTarget from './StageTarget'
 
 interface TypingStageProps {
@@ -39,6 +40,7 @@ export default function TypingStage({
           </p>
         )}
         {stats}
+        <FocusModeButton />
       </div>
       <StageTarget
         className="mt-2"

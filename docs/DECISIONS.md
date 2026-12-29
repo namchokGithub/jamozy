@@ -1575,9 +1575,9 @@ closed, and does not interrupt an already-active typing session in another tab.
 **Status:** Accepted
 
 **Decision:** Layout choices for the practice workspace are stored in
-`localStorage` under `jamozy-workspace`, not in `UserSettings`. The first is
-whether the Home lesson list is open; the hand guide and Focus Mode will join
-it. Missing or invalid values use the defaults.
+`localStorage` under `jamozy-workspace`, not in `UserSettings`. They are
+whether the Home lesson list is open, whether the hand guide is shown, and
+whether Focus Mode is on. Missing or invalid values use the defaults.
 
 **Why:** The right layout depends on the screen in use, so a laptop and a
 large monitor should not overwrite each other. Keeping it out of

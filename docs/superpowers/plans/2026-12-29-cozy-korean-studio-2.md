@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 is committed. U5 and U6 are implemented and uncommitted; they wait for the user's visual review. U7 is next.
+**Status:** Approved. U1 to U3 are committed. U4 to U6 are committed. U7 is implemented and uncommitted; it waits for the user's visual review. U8 is next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -209,11 +209,11 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U7: Hand strip and Focus Mode (P1)
 
-- [ ] Turn `FingerPlacementGuide.tsx` from about 190px into a 56px strip: two small hands, the next finger in words, the hint, and a hide button. Highlight the finger with color and a lifted shape.
-- [ ] When hidden, a small "Show hand guide" button remains. The choice stays on the device.
-- [ ] Make the finger chart open on click as well as hover, and close with Esc.
-- [ ] Add Focus Mode to Home, Lesson, Review, and Weak Jamo.
-- [ ] **Check:** tests for hide, show, and Esc order; the finger mapping table is unchanged.
+- [x] Turn `FingerPlacementGuide.tsx` from about 190px into a 56px strip: two small hands, the next finger in words, the hint, and a hide button. Highlight the finger with color and a lifted shape.
+- [x] When hidden, a small "Show hand guide" button remains. The choice stays on the device.
+- [x] Make the finger chart open on click as well as hover, and close with Esc.
+- [x] Add Focus Mode to Home, Lesson, Review, and Weak Jamo.
+- [x] **Check:** tests for hide, show, and Esc order; the finger mapping table is unchanged.
 
 ### U8: Same system on the other learner pages (P1)
 

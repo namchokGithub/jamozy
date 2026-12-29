@@ -18,7 +18,10 @@ import { useHomeServices } from './home-services'
 import { prefetchHangulTargets } from '../typing/prefetch-hangul-targets'
 import { sessionKeystrokes } from '../typing/live-typing-stats'
 import { useCombo } from '../typing/useCombo'
-import { useWorkspacePreferences } from '../typing/workspace-preferences'
+import {
+  updateWorkspacePreferences,
+  useWorkspacePreferences,
+} from '../typing/workspace-preferences'
 import { Modal } from '../../components/ui/Modal'
 import LessonNavigator from './LessonNavigator'
 import { useIsDesktop } from './useIsDesktop'
@@ -90,10 +93,9 @@ export default function HomePlayer({
   const [localDone, setLocalDone] = useState(initialPending)
   const { combo, recordComboKey, resetCombo } = useCombo()
   const isDesktop = useIsDesktop()
-  const { preferences, updatePreferences } = useWorkspacePreferences()
+  const { sidebarOpen, focusMode } = useWorkspacePreferences()
   const [pickerOpen, setPickerOpen] = useState(false)
   // The toggle moves between the list and the stage, so focus follows it.
-  const { sidebarOpen } = preferences
   const listToggleRef = useRef<HTMLButtonElement>(null)
   const listToggled = useRef(false)
   useEffect(() => {
@@ -224,6 +226,8 @@ export default function HomePlayer({
     ? (selectedUnitId ?? unitId ?? content.units[0]?.id)
     : resolveHomeResume(content.units, resume)?.unitId
   const active = opened && session ? exercises[session.currentIndex] : undefined
+  // Focus Mode applies only while something is being typed.
+  const focused = focusMode && active !== undefined
   const hasLessons = content.units.some(({ lessons }) => lessons.length > 0)
   const nextKey =
     session?.currentSession.expectedKeys[session.currentSession.keyIndex]
@@ -246,7 +250,7 @@ export default function HomePlayer({
       aria-expanded={sidebarOpen}
       onClick={() => {
         listToggled.current = true
-        updatePreferences({ sidebarOpen: !sidebarOpen })
+        updateWorkspacePreferences({ sidebarOpen: !sidebarOpen })
       }}
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500"
     >
@@ -257,6 +261,7 @@ export default function HomePlayer({
       )}
     </button>
   )
+  const showSidebar = isDesktop && sidebarOpen && hasLessons && !focused
   const navigator = (
     <LessonNavigator
       units={content.units}
@@ -271,14 +276,14 @@ export default function HomePlayer({
 
   return (
     <section
-      className={`mt-4 grid gap-4 select-none! ${sidebarOpen ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : ''}`}
+      className={`mt-4 grid gap-4 select-none! ${showSidebar ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : ''}`}
       aria-labelledby="home-player-heading"
     >
       <h2 id="home-player-heading" className="sr-only">
         {content.course.title}
       </h2>
 
-      {isDesktop && sidebarOpen && hasLessons && (
+      {showSidebar && (
         // The list fills the height of the practice area and scrolls inside
         // it, so a long course never pushes the keyboard down.
         <aside aria-label="Course" className="relative min-h-96">
@@ -300,7 +305,7 @@ export default function HomePlayer({
       )}
 
       <div className="min-w-0">
-        {!isDesktop && hasLessons && (
+        {!isDesktop && hasLessons && !focused && (
           <>
             <button
               type="button"
@@ -335,7 +340,9 @@ export default function HomePlayer({
           <div className="outline-none" data-typing-area tabIndex={-1}>
             <TypingStage
               title={isDesktop ? lessonLabel : undefined}
-              leading={isDesktop && !sidebarOpen ? listToggle : undefined}
+              leading={
+                isDesktop && !sidebarOpen && !focused ? listToggle : undefined
+              }
               session={session.currentSession}
               stats={
                 <TypingStats

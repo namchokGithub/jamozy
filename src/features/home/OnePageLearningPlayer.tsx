@@ -174,7 +174,10 @@ export default function OnePageLearningPlayer({
       className="mt-4 select-none!"
       aria-labelledby="one-page-player-heading"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div
+        className="flex flex-wrap items-end justify-between gap-3"
+        data-focus-hide
+      >
         <div>
           <p className="text-sm font-semibold text-lavender-600">
             TYPE, ONE STEP AT A TIME
@@ -191,7 +194,11 @@ export default function OnePageLearningPlayer({
         </p>
       </div>
 
-      <nav className="mt-5 flex flex-wrap gap-2" aria-label="Choose course">
+      <nav
+        className="mt-5 flex flex-wrap gap-2"
+        aria-label="Choose course"
+        data-focus-hide
+      >
         {learningPath.courses.map((course) => (
           <Link
             key={course.id}

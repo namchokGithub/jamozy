@@ -11,6 +11,7 @@ export function PageNav({ backTo, backLabel }: PageNavProps) {
   return (
     <nav
       aria-label="Page navigation"
+      data-focus-hide
       className="mb-5 flex items-center justify-between gap-3"
     >
       <Link

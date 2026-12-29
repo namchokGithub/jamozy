@@ -166,6 +166,8 @@ export default function VirtualKey({
       ? (jamo.shift ?? jamo.base)
       : jamo?.base
   const desktopOnly = mobileStyle ? 'hidden sm:inline' : ''
+  // Lifts the labels clear of the home-row marker, on every key so rows align.
+  const labelLiftClass = jamo ? (mobileStyle ? 'sm:pb-1.5' : 'pb-1.5') : ''
   const keyShapeClass = mobileStyle ? 'h-11 px-0 sm:h-12 sm:px-1' : 'h-12 px-1'
 
   const handleClick = () => {
@@ -189,7 +191,7 @@ export default function VirtualKey({
         type="button"
         data-state={visualState}
         data-next-shift={isNextShift || undefined}
-        className={`keycap relative flex w-full flex-col items-center justify-center rounded-[10px] border text-sm ${keyShapeClass} ${face} ${isPressed ? 'keycap-pressed' : ''} ${isSelectedShift ? 'ring-2 ring-inset ring-peach-300' : ''} ${canPress ? 'cursor-pointer touch-manipulation' : 'cursor-default'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500`}
+        className={`keycap relative flex w-full flex-col items-center justify-center rounded-[10px] border text-sm ${keyShapeClass} ${labelLiftClass} ${face} ${isPressed ? 'keycap-pressed' : ''} ${isSelectedShift ? 'ring-2 ring-inset ring-peach-300' : ''} ${canPress ? 'cursor-pointer touch-manipulation' : 'cursor-default'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500`}
         aria-label={displayLabel}
         aria-pressed={isShiftKey ? virtualShiftActive : undefined}
         disabled={!canPress}

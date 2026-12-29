@@ -7,6 +7,7 @@ import {
   getLessonResult,
   type LessonResult,
 } from '../../domain/korean/lesson-session'
+import FocusModeButton from '../typing/FocusModeButton'
 import StageTarget from '../typing/StageTarget'
 import { sessionKeystrokes } from '../typing/live-typing-stats'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
@@ -205,6 +206,7 @@ export default function LessonTypingSession({
           combo={combo}
           position={`${progress.current} / ${progress.total}`}
         />
+        <FocusModeButton />
       </div>
 
       <StageTarget

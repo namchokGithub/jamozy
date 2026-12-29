@@ -29,7 +29,10 @@ export function SiteFooter() {
   return (
     // `mt-auto` pins the footer to the bottom of a flex-column page whose
     // content is shorter than the screen; `pt-12` keeps the gap above it.
-    <footer className="mt-auto pt-12 text-center text-xs text-subtle">
+    <footer
+      data-focus-hide
+      className="mt-auto pt-12 text-center text-xs text-subtle"
+    >
       <div className="border-t border-line/80 pt-8">
         <section
           aria-labelledby="footer-about-heading"
