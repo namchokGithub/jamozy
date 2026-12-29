@@ -1,6 +1,8 @@
+import { Sparkles } from 'lucide-react'
 import type { LessonCompletion } from './LessonTypingSession'
 import { Button } from '../../components/ui/Button'
 import { PageHeading } from '../../components/ui/PageHeading'
+import { useCountUp } from '../../components/ui/useCountUp'
 
 interface LessonResultProps {
   completion: LessonCompletion
@@ -16,6 +18,7 @@ export default function LessonResult({
   onContinue,
 }: LessonResultProps) {
   const { outcome, result } = completion
+  const countedExp = useCountUp(outcome.expGained)
   const mistypedWords = [
     ...new Set(result.mistakes.map((mistake) => mistake.targetText)),
   ]
@@ -30,9 +33,23 @@ export default function LessonResult({
   return (
     <>
       <PageHeading eyebrow="NICE WORK" title="Lesson complete!">
-        <p className="mt-2 text-muted">
-          +{outcome.expGained} EXP — now level {outcome.level}
-        </p>
+        <div className="mt-2 flex min-h-7 flex-wrap items-center gap-3">
+          <p className="text-muted">
+            {/* Screen readers get the final number, not the count. */}
+            <span className="sr-only">
+              +{outcome.expGained} EXP — now level {outcome.level}
+            </span>
+            <span aria-hidden="true" className="tabular-nums">
+              +{countedExp} EXP · Level {outcome.level}
+            </span>
+          </p>
+          {outcome.leveledUp && (
+            <p className="pop inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1 text-sm font-bold text-mint-900">
+              <Sparkles aria-hidden="true" size={14} />
+              Level up!
+            </p>
+          )}
+        </div>
       </PageHeading>
       <section
         aria-label="Lesson results"

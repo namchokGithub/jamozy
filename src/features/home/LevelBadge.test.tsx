@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 import {
@@ -7,6 +7,7 @@ import {
   progressionOf,
   type CyclePosition,
 } from '../../domain/models/user-profile'
+import { SnackbarProvider } from '../../components/ui/SnackbarProvider'
 import { confirmProgression } from './confirmed-progression'
 import LevelBadge from './LevelBadge'
 
@@ -47,6 +48,30 @@ it('crosses a level once when the same save is confirmed twice', () => {
   expect(name()).toBe(after)
   act(() => confirmProgression('crossing', position(55)))
   expect(name()).toBe(after)
+})
+
+it('announces a level reached on this page once, without a dialog', () => {
+  render(<SnackbarProvider>{badge('notice', position(45))}</SnackbarProvider>)
+  expect(screen.queryByRole('status')).toBeNull()
+  act(() => confirmProgression('notice', position(48)))
+  expect(screen.queryByRole('status')).toBeNull()
+  act(() => confirmProgression('notice', position(55)))
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Level up! You reached level 2.',
+  )
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Dismiss/ }))
+  act(() => confirmProgression('notice', position(60)))
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('does not announce a rebirth', () => {
+  const page = (loaded: CyclePosition) => (
+    <SnackbarProvider>{badge('rebirth', loaded)}</SnackbarProvider>
+  )
+  const { rerender } = render(page(position(10)))
+  rerender(page(position(500, 1)))
+  expect(screen.queryByRole('status')).toBeNull()
 })
 
 it('never steps back to an older position, but follows a rebirth', () => {

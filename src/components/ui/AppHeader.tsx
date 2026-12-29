@@ -12,6 +12,7 @@ type AppHeaderProps =
 export function AppHeader({ backTo, backLabel, children }: AppHeaderProps) {
   return (
     <header
+      data-app-header
       data-focus-hide
       className="flex min-h-11 items-center justify-between gap-3"
     >

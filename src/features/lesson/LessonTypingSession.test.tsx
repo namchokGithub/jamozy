@@ -59,6 +59,7 @@ const fakeOutcome: CompleteLessonOutcome = {
   },
   expGained: 100,
   level: 2,
+  leveledUp: false,
   unlockedNextLessonId: null,
 }
 

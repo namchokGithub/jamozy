@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'motion/react'
 import { RouterProvider } from 'react-router'
 import './index.css'
 import { homeServices, router } from './app/router'
@@ -12,10 +13,12 @@ void import('./fonts').catch(() => undefined)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SnackbarProvider>
-      <HomeServicesProvider value={homeServices}>
-        <RouterProvider router={router} />
-      </HomeServicesProvider>
-    </SnackbarProvider>
+    <MotionConfig reducedMotion="user">
+      <SnackbarProvider>
+        <HomeServicesProvider value={homeServices}>
+          <RouterProvider router={router} />
+        </HomeServicesProvider>
+      </SnackbarProvider>
+    </MotionConfig>
   </StrictMode>,
 )

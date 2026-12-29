@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 to U8 are committed. U9 is implemented and uncommitted; it waits for the user's visual review. U10 is next.
+**Status:** Approved. U1 to U3 are committed. U4 to U9 are committed. U10 is implemented and uncommitted; it waits for the user's visual review. U11 is next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -42,6 +42,12 @@
 - If a save succeeds but its answer is lost, the header stays behind until the next saved session or page load.
 - The header shows level and bar without EXP numbers, at the user's request; they get long at high levels and are on Profile.
 - Below 640px Home shows the logo without the name, and a Guest opens Profile from the level, so the header fits.
+
+**Changes from the plan while building U10:**
+
+- Pages and sheets animate in but not out. Typing is ignored while a sheet is open, so a closing animation would swallow the first keys, and a page exit would delay navigation.
+- The header stays still between pages; only the content below it moves.
+- `Modal` and the notices are shared with Admin, so Admin gets their entrance too.
 
 ## 1. What the review found
 
@@ -244,10 +250,10 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U10: Motion (P2)
 
-- [ ] Add `MotionConfig reducedMotion="user"` in `main.tsx`, plus a CSS rule for reduced motion.
-- [ ] Add the page, sheet, progress, result, EXP, and level-up motion from the table.
-- [ ] On Home, a level up shows as a short non-blocking notice, because the next lesson starts at once.
-- [ ] **Check:** motion does not delay input; keystrokes during any animation still count.
+- [x] Add `MotionConfig reducedMotion="user"` in `main.tsx`, plus a CSS rule for reduced motion.
+- [x] Add the page, sheet, progress, result, EXP, and level-up motion from the table.
+- [x] On Home, a level up shows as a short non-blocking notice, because the next lesson starts at once.
+- [x] **Check:** motion does not delay input; keystrokes during any animation still count.
 
 ### U11: Mascot (P3)
 
