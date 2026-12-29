@@ -40,6 +40,7 @@
 
 - The outbox reports the learner's EXP position after a save, not the EXP gained. The later position wins, so retries and late page data cannot count twice or step back.
 - If a save succeeds but its answer is lost, the header stays behind until the next saved session or page load.
+- The header shows level and bar without EXP numbers, at the user's request; they get long at high levels and are on Profile.
 - Below 640px Home shows the logo without the name, and a Guest opens Profile from the level, so the header fits.
 
 ## 1. What the review found
