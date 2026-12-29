@@ -1,25 +1,22 @@
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
+import { PageHeading } from '../../components/ui/PageHeading'
 import { PageSurface } from '../../components/ui/PageSurface'
 import { RankMascot, ranks } from './ProfilePage'
 
 export default function RankPreviewPage() {
   return (
     <PageSurface contentClassName="max-w-5xl">
-      <PageNav backTo="/profile" backLabel="Profile" />
-      <header>
-        <p className="text-sm font-semibold text-coral-600">RANK PREVIEW</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">
-          Every Rank mascot
-        </h1>
+      <AppHeader backTo="/profile" backLabel="Profile" />
+      <PageHeading eyebrow="RANK PREVIEW" title="Every Rank mascot">
         <p className="mt-2 text-sm leading-6 text-muted">
           A visual check for each rank identity and its animation.
         </p>
-      </header>
+      </PageHeading>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ranks.map((rank, index) => (
           <article
             key={rank.name}
-            className="rounded-3xl border border-line bg-card p-5 shadow-card"
+            className="rounded-3xl bg-card p-5 shadow-card"
           >
             <div className="flex items-center justify-between gap-4">
               <div>

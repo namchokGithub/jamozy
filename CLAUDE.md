@@ -20,7 +20,7 @@ Claude Code specific guidance for the Jamozy repository. Shared agent rules (arc
 
 ## Project State
 
-Pre-MVP, with core lesson, review, profile, and settings flows already present. The active Firebase Anonymous Auth / Firestore-only path is legacy implementation context; do not extend it as the target persistence design. Follow `docs/AUTH-AND-PERSISTENCE.md` for new learner-state persistence work.
+The core MVP is complete; `docs/PROGRESS.md` tracks post-MVP work. Guests persist to IndexedDB and signed-in learners to Firestore, through the same repository interfaces. Firebase Anonymous Auth is retired for learners. Follow `docs/AUTH-AND-PERSISTENCE.md` for new learner-state persistence work.
 
 ## Documentation Upkeep
 

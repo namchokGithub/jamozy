@@ -12,7 +12,8 @@ import {
   HANGUL_TARGET_SIZES,
   type HangulTargetSize,
 } from './hangul-target-layout'
-import { TargetWords } from './JamoSvgHangulTarget'
+import { SpaceStep, TargetWords } from './JamoSvgHangulTarget'
+import TargetTile, { missMark } from './TargetTile'
 
 interface DecomposedHangulTargetProps {
   session: TypingSessionState
@@ -42,9 +43,9 @@ export type GuideInspectionMode =
 const TILE_SIZE = 104
 const HORIZONTAL_VOWELS = new Set(['ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ'])
 const FALLBACK_COLORS = {
-  correct: '#20b981',
-  current: '#c84f82',
-  pending: '#c7c3bc',
+  correct: '#2f7a62',
+  current: '#b83c71',
+  pending: '#8a8378',
 }
 type GlyphColor = keyof typeof FALLBACK_COLORS
 
@@ -557,12 +558,10 @@ function SyllableCanvas({
   glyph,
   keys,
   keyIndex,
-  size,
 }: {
   glyph: string
   keys: PositionedKey[]
   keyIndex: number
-  size: HangulTargetSize
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -581,7 +580,7 @@ function SyllableCanvas({
       ref={canvasRef}
       width={TILE_SIZE}
       height={TILE_SIZE}
-      className={`${HANGUL_TARGET_SIZES[size].tile} rounded-md border border-lavender-300 bg-page-soft shadow-soft`}
+      className="h-full w-full"
       aria-hidden="true"
     />
   )
@@ -591,8 +590,10 @@ function SyllableCanvas({
 export default function DecomposedHangulTarget({
   session,
   className = '',
-  size = 'regular',
+  size = 'medium',
 }: DecomposedHangulTargetProps) {
+  const currentSyllable = session.expectedKeys[session.keyIndex]?.syllableIndex
+  const miss = missMark(session)
   const syllables = new Map<number, PositionedKey[]>()
   const characters = Array.from(session.targetText)
   session.expectedKeys.forEach((key, index) => {
@@ -611,15 +612,29 @@ export default function DecomposedHangulTarget({
         items={[...syllables.entries()]}
         isSpace={([syllableIndex]) => characters[syllableIndex] === ' '}
         size={size}
-        renderTile={([syllableIndex, keys]) => (
-          <SyllableCanvas
-            key={syllableIndex}
-            glyph={characters[syllableIndex] ?? ''}
-            keys={keys}
-            keyIndex={session.keyIndex}
-            size={size}
-          />
-        )}
+        renderTile={([syllableIndex, keys]) =>
+          characters[syllableIndex] === ' ' ? (
+            <SpaceStep
+              key={syllableIndex}
+              state={colorFor(keys[0].index, session.keyIndex)}
+              size={size}
+              miss={miss}
+            />
+          ) : (
+            <TargetTile
+              key={syllableIndex}
+              size={size}
+              current={syllableIndex === currentSyllable}
+              miss={miss}
+            >
+              <SyllableCanvas
+                glyph={characters[syllableIndex] ?? ''}
+                keys={keys}
+                keyIndex={session.keyIndex}
+              />
+            </TargetTile>
+          )
+        }
       />
     </div>
   )

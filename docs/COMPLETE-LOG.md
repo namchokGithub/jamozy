@@ -7,6 +7,7 @@ Newest entries are at the bottom of the current month's file.
 | ------- | ------------------------------------- |
 | 2026-09 | [docs/log/2026-09.md](log/2026-09.md) |
 | 2026-10 | [docs/log/2026-10.md](log/2026-10.md) |
+| 2026-12 | [docs/log/2026-12.md](log/2026-12.md) |
 
 ## Adding an entry
 

@@ -3,7 +3,6 @@ import { Await, Link, useFetcher, useLoaderData } from 'react-router'
 import {
   ArrowUpRight,
   BookOpen,
-  Flower2,
   Settings,
   Sparkles,
   UserRound,
@@ -12,16 +11,22 @@ import {
 } from 'lucide-react'
 import type { CourseListLoaderData } from './CourseListPage.loader'
 import type { Course } from '../../domain/models/course'
-import mascot from '../../assets/jamozy-mascot.png'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { AuthModal } from '../auth/AuthModal'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Mascot } from '../../components/ui/Mascot'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import OnePageLearningPlayer from '../home/OnePageLearningPlayer'
 import HomePlayer from '../home/HomePlayer'
+import LevelBadge from '../home/LevelBadge'
 import HomePlayerSkeleton from '../home/HomePlayerSkeleton'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { QuickSettingsModal } from '../settings/QuickSettingsModal'
-import type { UserSettings } from '../../domain/models/user-profile'
+import type {
+  CyclePosition,
+  UserSettings,
+} from '../../domain/models/user-profile'
 
 type CourseListActionData = {
   displayName?: string
@@ -34,7 +39,7 @@ export default function CourseListPage() {
     useLoaderData() as CourseListLoaderData
 
   return (
-    <main className="flex min-h-dvh flex-col overflow-hidden bg-page px-4 py-5 text-ink sm:px-6 sm:py-8 select-none!">
+    <main className="flex min-h-dvh flex-col overflow-hidden bg-page px-4 py-4 text-ink select-none! sm:px-6">
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
         aria-hidden="true"
@@ -43,34 +48,25 @@ export default function CourseListPage() {
         <div className="absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-sage/50 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col">
-        <header className="flex items-center justify-between">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
-          >
-            <img
-              src="/templates/jamozy-hanguk-180x180.png"
-              alt=""
-              className="h-11 w-11 object-contain sm:h-15 sm:w-15"
-            />
-            <span className="text-xl font-bold tracking-tight">Jamozy</span>
-          </Link>
-
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col">
+        <AppHeader>
           {/* Account details come from Firestore; the rest of the page does
               not wait for them. */}
           <Suspense fallback={<AccountNavPlaceholder />}>
             <Await resolve={page}>
-              {({ displayName, isAuthenticated }) => (
+              {({ displayName, isAuthenticated, userId, progression }) => (
                 <AccountNav
+                  key={isAuthenticated ? 'authenticated' : 'guest'}
                   displayName={displayName}
                   isAuthenticated={isAuthenticated}
+                  userId={userId}
+                  progression={progression}
                   settings={settings}
                 />
               )}
             </Await>
           </Suspense>
-        </header>
+        </AppHeader>
 
         {/* home.json and the device cache load almost at once, so the Home
             player needs no skeleton; only the Firestore fallback shows one. */}
@@ -103,30 +99,25 @@ export default function CourseListPage() {
           </Await>
         </Suspense>
 
-        <section className="relative mt-5 overflow-hidden rounded-4xl border border-line-soft bg-card px-6 py-8 shadow-panel sm:px-10 sm:py-11 select-none!">
-          <div
-            className="absolute -right-10 -top-12 h-52 w-52 rounded-full bg-peach-100/50"
-            aria-hidden="true"
-          />
-          <div className="relative max-w-xl">
+        <section
+          data-focus-hide
+          className="relative mt-8 overflow-hidden rounded-3xl bg-card px-6 py-6 shadow-card select-none! sm:px-8"
+        >
+          <div className="relative max-w-xl sm:pr-32">
             <p className="flex items-center gap-2 text-sm font-semibold text-coral-600">
               <Sparkles aria-hidden="true" size={16} />
               YOUR KOREAN CORNER
             </p>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Learn Hangul, at your pace.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-muted sm:text-lg">
+            <p className="mt-2 max-w-lg text-base leading-7 text-muted">
               A calm little space to build your Korean typing confidence, one
               lesson at a time.
             </p>
           </div>
 
-          <img
-            src={mascot}
-            alt=""
-            className="pointer-events-none absolute -bottom-9 right-1 hidden w-48 rotate-6 drop-shadow-[0_18px_14px_rgba(103,74,51,0.18)] sm:block md:right-10 md:w-56"
-          />
+          <Mascot className="pointer-events-none absolute right-6 -bottom-5 hidden w-36 rotate-6 sm:block" />
         </section>
 
         <Suspense fallback={<LearningPathPlaceholder />}>
@@ -148,10 +139,14 @@ export default function CourseListPage() {
 function AccountNav({
   displayName,
   isAuthenticated,
+  userId,
+  progression,
   settings,
 }: {
   displayName: string
   isAuthenticated: boolean
+  userId: string
+  progression: CyclePosition
   settings: Promise<UserSettings>
 }) {
   const fetcher = useFetcher<CourseListActionData>()
@@ -178,6 +173,7 @@ function AccountNav({
         className="flex items-center gap-1.5 select-none! sm:gap-2"
         aria-label="Account navigation"
       >
+        <LevelBadge userId={userId} loaded={progression} />
         {!isAuthenticated &&
           (editingName ? (
             <form
@@ -295,7 +291,8 @@ function AccountNav({
           <Link
             to="/profile"
             aria-label="Profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/80 text-ink-muted shadow-sm transition hover:-translate-y-0.5 hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+            // On phones the level beside it already opens Profile.
+            className="hidden h-10 w-10 items-center sm:flex justify-center rounded-full border border-line bg-surface/80 text-ink-muted shadow-sm transition hover:-translate-y-0.5 hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
           >
             <UserRound aria-hidden="true" size={18} />
           </Link>
@@ -332,6 +329,7 @@ function AccountNav({
 function AccountNavPlaceholder() {
   return (
     <div className="flex gap-2" aria-hidden="true">
+      <div className="h-10 w-16 animate-pulse rounded-full bg-lavender-100 sm:w-40 lg:w-48" />
       <div className="h-10 w-24 animate-pulse rounded-full bg-lavender-100" />
       <div className="h-10 w-10 animate-pulse rounded-full bg-lavender-100" />
     </div>
@@ -346,7 +344,7 @@ function LearningPathSection({
   dueReviewCount: number
 }) {
   return (
-    <>
+    <div data-focus-hide>
       {dueReviewCount > 0 && (
         <Link
           to="/review"
@@ -386,27 +384,17 @@ function LearningPathSection({
         </div>
 
         {courses.length === 0 ? (
-          <div className="mt-5 rounded-3xl border border-dashed border-line-strong bg-surface/60 px-6 py-10 text-center">
-            <Flower2
-              className="mx-auto text-coral-300"
-              aria-hidden="true"
-              size={28}
-            />
-            <p className="mt-3 font-semibold text-ink-soft">
-              Your courses will bloom here.
-            </p>
-            <p className="mt-1 text-sm text-muted">No courses yet.</p>
-            <p className="mt-1 text-sm text-muted">
-              Check back soon for your next lesson.
-            </p>
-          </div>
+          <EmptyState className="mt-5" title="Your courses will bloom here.">
+            <p>No courses yet.</p>
+            <p>Check back soon for your next lesson.</p>
+          </EmptyState>
         ) : (
-          <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course, index) => (
               <li key={course.id}>
                 <Link
                   to={`/courses/${course.id}`}
-                  className="group flex h-full min-h-48 flex-col rounded-3xl border border-line bg-card/85 p-6 shadow-card transition duration-200 hover:-translate-y-1 hover:border-line-hover hover:shadow-[0_20px_35px_-24px_rgba(145,93,76,0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
+                  className="group flex h-full min-h-48 flex-col rounded-3xl bg-card p-6 shadow-card transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lavender-200 text-lavender-600">
@@ -434,13 +422,14 @@ function LearningPathSection({
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }
 
 function LearningPathPlaceholder() {
   return (
     <div
+      data-focus-hide
       className="mt-10 grid gap-4 sm:grid-cols-2 select-none!"
       aria-hidden="true"
     >

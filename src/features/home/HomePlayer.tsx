@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Check, Sparkles } from 'lucide-react'
-import { motion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ListTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { HomePlayerData } from '../../application/get-home-player'
 import {
   homeLessonProgress,
@@ -9,20 +8,24 @@ import {
   resolveHomeResume,
   type HomeLessonRef,
 } from '../../domain/home/home-session'
-import { isTypingInputKey } from '../../domain/korean/keymap'
 import type { Progress } from '../../domain/models/progress'
-import VirtualKeyboard from '../typing/VirtualKeyboard'
-import HangulTarget from '../typing/HangulTarget'
-import { homeTargetSize } from '../typing/hangul-target-layout'
+import PracticeWorkspace from '../typing/PracticeWorkspace'
+import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
+import TypingStats from '../typing/TypingStats'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
-import FingerPlacementGuide from './FingerPlacementGuide'
-import ExerciseHint from './ExerciseHint'
-import { useKeyboardFeedback } from '../typing/keyboard-feedback'
 import { useHomePlayerStore } from './home-player-store'
 import { useHomeServices } from './home-services'
 import { prefetchHangulTargets } from '../typing/prefetch-hangul-targets'
-import { usePressedKeyCodes } from '../typing/usePressedKeyCodes'
-import { useKeyboardSound } from '../typing/useKeyboardSound'
+import { sessionKeystrokes } from '../typing/live-typing-stats'
+import { useCombo } from '../typing/useCombo'
+import {
+  updateWorkspacePreferences,
+  useWorkspacePreferences,
+} from '../typing/workspace-preferences'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Modal } from '../../components/ui/Modal'
+import LessonNavigator from './LessonNavigator'
+import { useIsDesktop } from './useIsDesktop'
 import {
   useResolvedSoundSettings,
   type SoundSettings,
@@ -36,58 +39,12 @@ interface HomePlayerProps {
   random?: () => number
 }
 
-// Lesson cards: Mint marks a finished lesson, Coral one under way.
-const lessonCardLooks = {
-  completed: {
-    label: 'Completed',
-    border: 'border-mint-200',
-    bar: 'bg-mint-500',
-    chip: 'bg-mint-100 text-mint-700',
-  },
-  inProgress: {
-    label: 'In progress',
-    border: 'border-line',
-    bar: 'bg-rose-400',
-    chip: 'bg-rose-50 text-rose-700',
-  },
-  notStarted: {
-    label: 'Not started',
-    border: 'border-line',
-    bar: 'bg-line-strong',
-    chip: 'bg-sand text-subtle',
-  },
-}
-
 const toProgressMap = (progress: Progress[]) =>
   new Map(progress.map((entry) => [entry.lessonId, entry]))
 
-const comboLook = (combo: number) => {
-  if (combo >= 50)
-    return {
-      className:
-        'border-peach-300 bg-peach-50 text-peach-700 shadow-[0_0_14px_rgba(231,181,57,0.32)]',
-      scale: 1.25,
-    }
-  if (combo >= 20)
-    return {
-      className:
-        'border-rose-200 bg-rose-50 text-rose-500 shadow-[0_0_12px_rgba(224,138,159,0.3)]',
-      scale: 1.2,
-    }
-  if (combo >= 10)
-    return {
-      className: 'border-coral-200 bg-coral-50 text-coral-500',
-      scale: 1.1,
-    }
-  if (combo >= 5)
-    return {
-      className: 'border-mint-200 bg-mint-50 text-mint-600',
-      scale: 1,
-    }
-  return {
-    className: 'border-lavender-300 bg-lavender-100 text-lavender-600',
-    scale: 1,
-  }
+const expectedKeyNow = () => {
+  const current = useHomePlayerStore.getState().session?.currentSession
+  return current?.expectedKeys[current.keyIndex]
 }
 
 // Plays the static Home course (DEC-043). The player owns its session from
@@ -112,7 +69,6 @@ export default function HomePlayer({
     selectUnit,
   } = useHomePlayerStore()
   const { showSuccess } = useSnackbar()
-  const pressedCodes = usePressedKeyCodes()
   // A session left in the store by an earlier visit is not shown; this
   // mount shows only the lesson it opens.
   const [mountGeneration] = useState(
@@ -120,11 +76,6 @@ export default function HomePlayer({
   )
   const opened = generation > mountGeneration
   const soundSettings = useResolvedSoundSettings(settings)
-  const playVirtualKey = useKeyboardSound(
-    soundSettings.soundEnabled,
-    soundSettings.keyboardSoundPack,
-    opened && session?.status === 'typing',
-  )
   const [{ content, initialProgress, initialPending, resume }] = useState(
     () => ({
       content: data.content,
@@ -141,10 +92,18 @@ export default function HomePlayer({
   const [progressByLesson, setProgressByLesson] = useState(initialProgress)
   // Exercises completed on this device that the outbox may not have written.
   const [localDone, setLocalDone] = useState(initialPending)
-  const [nowMs, setNowMs] = useState(0)
-  const [combo, setCombo] = useState(0)
-  const [comboBreak, setComboBreak] = useState(0)
-  const { feedback, previousFeedback, recordAttempt } = useKeyboardFeedback()
+  const { combo, recordComboKey, resetCombo } = useCombo()
+  const isDesktop = useIsDesktop()
+  const { sidebarOpen, focusMode } = useWorkspacePreferences()
+  const [pickerOpen, setPickerOpen] = useState(false)
+  // The toggle moves between the list and the stage, so focus follows it.
+  const listToggleRef = useRef<HTMLButtonElement>(null)
+  const listToggled = useRef(false)
+  useEffect(() => {
+    if (!listToggled.current) return
+    listToggled.current = false
+    listToggleRef.current?.focus({ preventScroll: true })
+  }, [sidebarOpen])
 
   useEffect(() => {
     let active = true
@@ -207,37 +166,10 @@ export default function HomePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const sessionStartedAtMs = session?.startedAt.getTime()
-  useEffect(() => {
-    if (sessionStartedAtMs === undefined) return
-    const updateNow = () => setNowMs(Date.now())
-    updateNow()
-    const intervalId = window.setInterval(updateNow, 1000)
-    return () => window.clearInterval(intervalId)
-  }, [sessionStartedAtMs])
-
   const handleKeyPress = useCallback(
     (code: string, shiftKey: boolean) => {
       const current = useHomePlayerStore.getState()
-      const currentSession = current.session?.currentSession
-      const expected = currentSession?.expectedKeys[currentSession.keyIndex]
-      const correct =
-        expected &&
-        expected.code === code &&
-        (!expected.strictShift || expected.shift === shiftKey)
-      recordAttempt(expected, code, shiftKey)
-      if (correct && currentSession) {
-        const completesLesson =
-          currentSession.keyIndex + 1 === currentSession.expectedKeys.length &&
-          current.session &&
-          current.session.currentIndex + 1 === current.session.exercises.length
-        if (completesLesson) {
-          setCombo(0)
-          setComboBreak((count) => count + 1)
-        } else {
-          setCombo((count) => count + 1)
-        }
-      }
+      recordComboKey(current.session, code, shiftKey)
       const { result, finished } = pressKey(code, shiftKey)
       if (!result || !current.lesson) return
       const played = current.lesson
@@ -271,277 +203,177 @@ export default function HomePlayer({
           : `Home course complete · Starting again: ${title}`,
       )
     },
-    [content, lessonById, open, pressKey, recordAttempt, services, showSuccess],
+    [
+      content,
+      lessonById,
+      open,
+      pressKey,
+      recordComboKey,
+      services,
+      showSuccess,
+    ],
   )
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (!isTypingInputKey(event.code)) return
-      event.preventDefault()
-      handleKeyPress(event.code, event.shiftKey)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleKeyPress])
+  const chooseLesson = useCallback(
+    (ref: HomeLessonRef) => {
+      resetCombo()
+      setPickerOpen(false)
+      open(ref)
+    },
+    [open, resetCombo],
+  )
 
   const visibleUnitId = opened
     ? (selectedUnitId ?? unitId ?? content.units[0]?.id)
     : resolveHomeResume(content.units, resume)?.unitId
-  const visibleUnit =
-    content.units.find(({ id }) => id === visibleUnitId) ?? content.units[0]
   const active = opened && session ? exercises[session.currentIndex] : undefined
+  // Focus Mode applies only while something is being typed.
+  const focused = focusMode && active !== undefined
   const hasLessons = content.units.some(({ lessons }) => lessons.length > 0)
   const nextKey =
     session?.currentSession.expectedKeys[session.currentSession.keyIndex]
-  const acceptedKeystrokes = session
-    ? session.completedResults.reduce(
-        (total, entry) => total + entry.correctKeyCount,
-        0,
-      ) + session.currentSession.keyIndex
-    : 0
-  const rejectedKeystrokes = session
-    ? session.completedResults.reduce(
-        (total, entry) => total + entry.mistakes.length,
-        0,
-      ) + session.currentSession.mistakes.length
-    : 0
-  const elapsedSeconds = session
-    ? Math.max((nowMs - session.startedAt.getTime()) / 1000, 1)
-    : 1
-  const accuracy =
-    acceptedKeystrokes + rejectedKeystrokes === 0
-      ? 0
-      : Math.round(
-          (acceptedKeystrokes / (acceptedKeystrokes + rejectedKeystrokes)) *
-            100,
-        )
-  const wpm = Math.round(acceptedKeystrokes / 5 / (elapsedSeconds / 60))
-  const comboStyle = comboLook(combo)
-  const completedSteps = session?.currentSession.keyIndex ?? 0
-  const totalSteps = session?.currentSession.expectedKeys.length ?? 0
-  const progressPercent =
-    totalSteps === 0 ? 0 : (completedSteps / totalSteps) * 100
   const meaning = active
     ? [active.meaningTh, active.meaningEn].filter(Boolean).join(' : ')
     : ''
 
+  const allLessons = content.units.flatMap(({ lessons }) => lessons)
+  const completedLessons = allLessons.filter(({ id }) => isCompleted(id)).length
+  const playingUnit = content.units.find(({ id }) => id === unitId)
+  const lessonLabel =
+    opened && lesson
+      ? [playingUnit?.title, lesson.title].filter(Boolean).join(' · ')
+      : 'Choose a lesson'
+  const listToggle = (
+    <button
+      ref={listToggleRef}
+      type="button"
+      aria-label={sidebarOpen ? 'Hide lesson list' : 'Show lesson list'}
+      aria-expanded={sidebarOpen}
+      onClick={() => {
+        listToggled.current = true
+        updateWorkspacePreferences({ sidebarOpen: !sidebarOpen })
+      }}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500"
+    >
+      {sidebarOpen ? (
+        <PanelLeftClose aria-hidden="true" size={18} />
+      ) : (
+        <PanelLeftOpen aria-hidden="true" size={18} />
+      )}
+    </button>
+  )
+  const showSidebar = isDesktop && sidebarOpen && hasLessons && !focused
+  const navigator = (
+    <LessonNavigator
+      units={content.units}
+      progressByLesson={progressByLesson}
+      localDone={localDone}
+      currentLessonId={opened ? lesson?.id : undefined}
+      openUnitId={visibleUnitId}
+      onOpenUnit={selectUnit}
+      onSelectLesson={chooseLesson}
+    />
+  )
+
   return (
     <section
-      className="mt-5 rounded-4xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7 select-none!"
+      className={`mt-4 grid gap-4 select-none! ${showSidebar ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : ''}`}
       aria-labelledby="home-player-heading"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-lavender-600">
-            TYPE, ONE STEP AT A TIME
-          </p>
-          <h2
-            id="home-player-heading"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink"
-          >
-            {content.course.title}
-          </h2>
-        </div>
-      </div>
+      <h2 id="home-player-heading" className="sr-only">
+        {content.course.title}
+      </h2>
 
-      {active && session && lesson ? (
-        <div className="mt-1">
-          <div className="mt-2 rounded-3xl bg-page-soft p-3 text-center sm:p-4 shadow-soft">
-            <div className="flex min-h-5 flex-wrap justify-end gap-1.5">
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                WPM <strong className="ml-0.5 text-muted">{wpm}</strong>
-              </span>
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                ACC <strong className="ml-0.5 text-muted">{accuracy}%</strong>
-              </span>
-              <motion.span
-                animate={{
-                  scale: [
-                    comboStyle.scale,
-                    comboStyle.scale * 1.12,
-                    comboStyle.scale,
-                  ],
-                }}
-                transition={{ duration: 0.24, ease: 'easeOut' }}
-                className={`relative inline-flex items-center gap-1 overflow-hidden rounded-lg border px-2 py-0.5 text-[10px] font-bold ${comboStyle.className}`}
-              >
-                {comboBreak > 0 && (
-                  <motion.span
-                    key={comboBreak}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-coral-400"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: [0, 0.65, 0] }}
-                    transition={{ duration: 0.42, ease: 'easeOut' }}
-                  />
-                )}
-                <Sparkles aria-hidden="true" size={12} strokeWidth={2.25} />
-                <span className="relative">Combo x{combo}</span>
-              </motion.span>
-
-              {session && lesson && (
-                <span className="rounded-lg border border-line bg-lavender-100 px-2 py-0.5 text-[10px] font-semibold text-lavender-600!">
-                  {Math.min(session.currentIndex + 1, exercises.length)} /{' '}
-                  {exercises.length}
-                </span>
-              )}
-            </div>
-            <HangulTarget
-              session={session.currentSession}
-              className="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
-              size={homeTargetSize(session.currentSession.targetText)}
-            />
-            <div className="mx-auto mt-4 max-w-44 sm:mt-2.25">
-              <p className="text-[10px] font-semibold text-faint">
-                {completedSteps} / {totalSteps} steps
-              </p>
-              <div
-                className="mt-1 h-1 overflow-hidden rounded-full bg-lavender-100"
-                role="progressbar"
-                aria-label="Typing progress"
-                aria-valuemin={0}
-                aria-valuemax={totalSteps}
-                aria-valuenow={completedSteps}
-              >
-                <div
-                  className="h-full rounded-full bg-rose-500 transition-[width] duration-150"
-                  style={{ width: `${progressPercent}%` }}
-                />
+      {showSidebar && (
+        // The list fills the height of the practice area and scrolls inside
+        // it, so a long course never pushes the keyboard down.
+        <aside aria-label="Course" className="relative min-h-96">
+          <div className="absolute inset-0 flex flex-col rounded-3xl bg-card p-2 shadow-card">
+            <div className="flex items-center gap-2 py-1 pl-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-bold text-ink">
+                  {content.course.title}
+                </p>
+                <p className="text-xs font-medium tabular-nums text-subtle">
+                  {completedLessons} of {allLessons.length} lessons
+                </p>
               </div>
+              {listToggle}
             </div>
-            <div className="mt-5 grid h-9 grid-rows-2">
-              <div className="h-4 max-w-full truncate text-xs text-faint">
-                {meaning || (
-                  <span className="italic text-ghost">No meaning</span>
-                )}
-              </div>
-              <div className="h-4 max-w-full truncate text-xs italic text-lavender-500">
-                {active.romanization || (
-                  <span className="italic text-ghost">No meaning</span>
-                )}
-              </div>
-            </div>
+            {navigator}
           </div>
-          <VirtualKeyboard
-            nextKey={nextKey}
-            feedback={feedback}
-            previousFeedback={previousFeedback}
-            showEnglishKeys
-            opacity={1}
-            onKeyPress={(code, shiftKey) => {
-              playVirtualKey(code)
-              handleKeyPress(code, shiftKey)
-            }}
-            onUtilityKeyPress={playVirtualKey}
-            pressedCodes={pressedCodes}
-            mobileStyle
-          />
-          <div className="hidden sm:block">
-            <FingerPlacementGuide
-              nextKey={nextKey}
-              pressedCodes={pressedCodes}
-              hint={active.hint}
-              exerciseId={active.id}
-            />
-          </div>
-          <div className="sm:hidden">
-            <ExerciseHint key={active.id} hint={active.hint} />
-          </div>
-        </div>
-      ) : opened || !hasLessons ? (
-        <div className="mt-4 rounded-3xl border border-dashed border-line-strong bg-surface/60 p-6 text-center text-sm text-muted">
-          Pick a lesson above to start.
-        </div>
-      ) : null}
-
-      <nav
-        className="mt-5 flex max-w-full gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible"
-        aria-label="Choose unit"
-      >
-        {content.units.map((unit) => (
-          <button
-            key={unit.id}
-            type="button"
-            aria-pressed={unit.id === visibleUnit?.id}
-            onClick={() => selectUnit(unit.id)}
-            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition sm:shrink sm:whitespace-normal ${unit.id === visibleUnit?.id ? 'border-lavender-500 bg-lavender-200 text-lavender-700' : 'border-line-soft bg-transparent text-subtle hover:border-lavender-400 hover:text-muted'}`}
-          >
-            {unit.title}
-          </button>
-        ))}
-      </nav>
-
-      {visibleUnit && (
-        <div className="mt-5 border-t border-line-soft pt-5">
-          <h3 className="text-xl font-bold tracking-tight text-ink">
-            {visibleUnit.title}
-          </h3>
-          {visibleUnit.description && (
-            <p className="mt-1 text-sm text-muted">{visibleUnit.description}</p>
-          )}
-          <nav
-            className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:overflow-visible sm:px-0 sm:pb-0"
-            aria-label={`Lessons in ${visibleUnit.title}`}
-          >
-            {visibleUnit.lessons.map((entry, index) => {
-              const { done, total } = homeLessonProgress(
-                entry,
-                progressByLesson.get(entry.id) ?? null,
-                localDone.get(entry.id),
-              )
-              const current = opened && entry.id === lesson?.id
-              const status =
-                done >= total && total > 0
-                  ? 'completed'
-                  : done > 0
-                    ? 'inProgress'
-                    : 'notStarted'
-              const look = lessonCardLooks[status]
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  aria-current={current ? 'true' : undefined}
-                  onClick={() => {
-                    setCombo(0)
-                    open({ unitId: visibleUnit.id, lessonId: entry.id })
-                  }}
-                  className={`flex w-44 shrink-0 flex-col rounded-3xl border bg-card p-4 text-left shadow-card transition hover:-translate-y-0.5 sm:w-auto ${current ? 'border-rose-400 ring-1 ring-rose-400' : look.border}`}
-                >
-                  <span className="w-fit rounded-lg bg-lavender-100 px-2 py-1 text-xs font-bold text-lavender-600">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="mt-3 text-base font-bold text-ink">
-                    {entry.title}
-                  </span>
-                  <span className="mt-3 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
-                      <span
-                        className={`block h-full rounded-full ${look.bar}`}
-                        style={{
-                          width: `${total === 0 ? 0 : (done / total) * 100}%`,
-                        }}
-                      />
-                    </span>
-                    <span className="text-xs font-semibold text-muted">
-                      {done} / {total}
-                    </span>
-                  </span>
-                  <span
-                    className={`mt-3 flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${look.chip}`}
-                  >
-                    {status === 'completed' && (
-                      <Check aria-hidden="true" size={12} />
-                    )}
-                    {look.label}
-                  </span>
-                </button>
-              )
-            })}
-          </nav>
-        </div>
+        </aside>
       )}
+
+      <div className="min-w-0">
+        {!isDesktop && hasLessons && !focused && (
+          <>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setPickerOpen(true)}
+              className="mb-3 flex min-h-11 w-full items-center gap-2.5 rounded-2xl bg-card px-4 py-2 text-left text-sm font-bold text-ink shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+            >
+              <ListTree
+                aria-hidden="true"
+                size={17}
+                className="shrink-0 text-lavender-600"
+              />
+              <span className="min-w-0 flex-1 truncate">{lessonLabel}</span>
+              <span className="shrink-0 text-xs font-semibold text-subtle">
+                Change
+              </span>
+            </button>
+            <Modal
+              open={pickerOpen}
+              title="Choose a lesson"
+              placement="bottom"
+              onClose={() => setPickerOpen(false)}
+            >
+              <div className="mt-3 flex max-h-[65dvh] flex-col">
+                {navigator}
+              </div>
+            </Modal>
+          </>
+        )}
+
+        {active && session && lesson ? (
+          <PracticeWorkspace
+            title={isDesktop ? lessonLabel : undefined}
+            leading={
+              isDesktop && !sidebarOpen && !focused ? listToggle : undefined
+            }
+            session={session.currentSession}
+            stats={
+              <TypingStats
+                className="min-h-5"
+                startedAt={session.startedAt}
+                keystrokes={sessionKeystrokes(session)}
+                combo={combo}
+                position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
+              />
+            }
+            details={{ meaning, romanization: active.romanization }}
+            hint={active.hint}
+            lessonTargets={exercises.map(({ targetText }) => targetText)}
+          >
+            <TypingKeyboardPanel
+              nextKey={nextKey}
+              getExpectedKey={expectedKeyNow}
+              onKeyPress={handleKeyPress}
+              sound={soundSettings}
+            />
+          </PracticeWorkspace>
+        ) : !hasLessons ? (
+          <EmptyState>
+            <p>New lessons are on their way.</p>
+          </EmptyState>
+        ) : opened ? (
+          <div className="rounded-3xl bg-card p-6 text-center text-sm text-muted shadow-card">
+            Pick a lesson to start.
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }

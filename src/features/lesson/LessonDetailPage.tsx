@@ -7,8 +7,9 @@ import LessonTypingSession, {
 import LessonResult from './LessonResult'
 import { formatExerciseMeaning } from './format-exercise-meaning'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeading } from '../../components/ui/PageHeading'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
 import type { LessonType } from '../../domain/models/lesson'
 import {
@@ -81,7 +82,9 @@ function LessonDetailContent({
     setCompletion(value)
   }
 
-  const nav = <PageNav backTo={`/courses/${courseId}`} backLabel="Course map" />
+  const nav = (
+    <AppHeader backTo={`/courses/${courseId}`} backLabel="Course map" />
+  )
 
   if (completion) {
     return (
@@ -134,20 +137,19 @@ function LessonDetailContent({
       </PageHeading>
 
       {lesson.exercises.length === 0 ? (
-        <p className="mt-6 text-sm text-subtle">No exercises yet.</p>
+        <EmptyState className="mt-6">
+          <p>No exercises yet.</p>
+        </EmptyState>
       ) : (
         <>
-          <ul className="mt-6 space-y-4">
+          <ul className="mt-6 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card">
             {lesson.exercises.map((exercise) => {
               const meaning = formatExerciseMeaning(
                 exercise,
                 settings.meaningLanguage,
               )
               return (
-                <li
-                  key={exercise.id}
-                  className="rounded-3xl border border-line bg-card/85 p-5 shadow-sm"
-                >
+                <li key={exercise.id} className="py-4">
                   <div className="text-xl text-ink">{exercise.targetText}</div>
                   {settings.romanizationEnabled && exercise.romanization && (
                     <div className="text-sm text-subtle">

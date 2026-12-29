@@ -19,6 +19,36 @@ use `pnpm jamo-svg:enqueue` to rebuild the ignored extraction cache. Do not
 run `pnpm jamo-svg:seed` on existing data: it re-initializes the review
 manifest and bounded seed data.
 
+## Commands and safety rules
+
+The Tagger runs at `/dev/jamo-svg-tagger` under `pnpm dev`. Review data lives in
+`tools/jamo-svg/reviews/pretendard-600/`, the queue in
+`tools/jamo-svg/queue/pretendard-600/queue.json`, and the extraction cache in
+`tools/jamo-svg/cache/` (gitignored, rebuilt by `jamo-svg:enqueue`).
+
+```bash
+pnpm jamo-svg:enqueue --top 2000      # add word-list syllables to the queue
+pnpm jamo-svg:enqueue --words docs/information/korean-inflection-sample.md --reason inflection-sample
+pnpm jamo-svg:propose --dry-run       # propose reviews from approved templates
+pnpm jamo-svg:propose --rank          # which unreviewed syllables unlock others
+pnpm jamo-svg:audit                   # read-only audit of approved reviews
+pnpm jamo-svg:compile-runtime         # approved reviews → public/jamo-svg runtime shards
+```
+
+- Commit review data before running a script that writes it (`enqueue`,
+  `propose`, migrations). Use `--dry-run` first.
+- `propose` never changes approved reviews; `--replace-reviewing` also
+  overwrites unapproved `reviewing` drafts.
+- Do not run `pnpm jamo-svg:seed` on existing data: it re-initializes the
+  review manifest.
+- After changing review logic, `tools/jamo-svg/approved-reviews.test.ts` and
+  `pnpm jamo-svg:audit` must stay clean.
+- After approving reviews, run `pnpm jamo-svg:compile-runtime` and commit the
+  shards with the reviews; `runtime-dataset-committed.test.ts` fails otherwise.
+- `VITE_JAMO_SVG_RENDERER=1` turns on the SVG target renderer (DEC-039).
+- Before changing the runtime shard format, read
+  [Maintaining the runtime dataset](#maintaining-the-runtime-dataset).
+
 ## Goal and non-goals
 
 The Tagger must let a reviewer turn Pretendard 600 source outlines into
@@ -393,10 +423,10 @@ syllable per line, then enqueue its distinct syllables in first-appearance
 order.
 
 - The default vocabulary source is
-  `docs/informations/korean_words.txt`.
+  `docs/information/korean_words.txt`.
 - Put particles, inflections, contracted forms, or another supplemental list
   in a separate file. The current example is
-  `docs/informations/korean-inflection-sample.md`.
+  `docs/information/korean-inflection-sample.md`.
 - Do not edit `tools/jamo-svg/queue/pretendard-600/queue.json` by hand. It is
   generated queue data; `jamo-svg:enqueue` calculates its family metadata and
   builds the ignored extraction cache that the dev Tagger reads.
@@ -406,7 +436,7 @@ First inspect the proposed queue update:
 
 ```bash
 pnpm jamo-svg:enqueue \
-  --words docs/informations/korean-inflection-sample.md \
+  --words docs/information/korean-inflection-sample.md \
   --reason inflection-sample \
   --dry-run
 
@@ -417,7 +447,7 @@ If the output is correct, run the same command without `--dry-run`:
 
 ```bash
 pnpm jamo-svg:enqueue \
-  --words docs/informations/korean-inflection-sample.md \
+  --words docs/information/korean-inflection-sample.md \
   --reason inflection-sample
 
 pnpm jamo-svg:enqueue --include-basic-jamo --reason basic-jamo

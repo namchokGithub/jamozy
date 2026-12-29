@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { createLearnerRepositories } from './learner-repositories'
 import {
   FakeJamoStatsRepository,
+  FakePeriodStatsRepository,
   FakeProgressRepository,
   FakeReviewRepository,
   FakeSessionSubmissionRepository,
   FakeUserProfileRepository,
 } from '../test/fakes'
+import { emptyPeriodStats } from '../domain/models/player-stats'
 import type { RebirthRepository } from '../domain/repositories/rebirth-repository'
 
 describe('createLearnerRepositories', () => {
@@ -37,6 +39,10 @@ describe('createLearnerRepositories', () => {
             },
           },
         }),
+        periodStatsRepo: new FakePeriodStatsRepository(
+          { 'guest-id': { '2026-10-16': emptyPeriodStats() } },
+          { 'guest-id': { '2026-10': emptyPeriodStats() } },
+        ),
       },
       authenticated: {
         progressRepo: new FakeProgressRepository(),
@@ -44,6 +50,7 @@ describe('createLearnerRepositories', () => {
         userProfileRepo: new FakeUserProfileRepository(),
         sessionSubmissionRepo: new FakeSessionSubmissionRepository(),
         jamoStatsRepo: new FakeJamoStatsRepository(),
+        periodStatsRepo: new FakePeriodStatsRepository(),
       },
       rebirth: { guest: rebirth, authenticated: rebirth },
     })
@@ -61,5 +68,11 @@ describe('createLearnerRepositories', () => {
     expect(
       Object.keys(await app.jamoStatsRepo.getJamoStats('guest-id')),
     ).toEqual(['ㄱ'])
+    expect(
+      await app.periodStatsRepo.getDailyStats('guest-id', ['2026-10-16']),
+    ).toEqual({ '2026-10-16': emptyPeriodStats() })
+    expect(
+      await app.periodStatsRepo.getMonthlyStats('guest-id', ['2026-10']),
+    ).toEqual({ '2026-10': emptyPeriodStats() })
   })
 })

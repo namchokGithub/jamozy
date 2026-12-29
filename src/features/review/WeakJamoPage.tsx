@@ -5,8 +5,9 @@ import ReviewTypingSession from './ReviewTypingSession'
 import type { CompletedTypingSession } from './review-session-body'
 import type { SubmitWeakJamoSessionOutcome } from '../../application/submit-weak-jamo-session'
 import { Button } from '../../components/ui/Button'
+import { Mascot } from '../../components/ui/Mascot'
 import { PageHeading } from '../../components/ui/PageHeading'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
 
 interface Finished {
@@ -64,27 +65,31 @@ function WeakJamoRound() {
     })),
   })
 
-  const nav = <PageNav backTo="/review" backLabel="Review" />
+  const nav = <AppHeader backTo="/review" backLabel="Review" />
 
   if (finished) {
     const counts = finished.completed.metrics.jamoCounts ?? {}
     return (
       <PageSurface contentClassName="max-w-5xl">
         {nav}
-        <PageHeading eyebrow="NICE WORK" title="Practice complete!">
+        <PageHeading
+          eyebrow="NICE WORK"
+          title="Practice complete!"
+          aside={<Mascot className="w-20 shrink-0 sm:w-28" />}
+        >
           <p className="mt-2 text-muted">
             {finished.outcome.correctCount} correct,{' '}
             {finished.outcome.needsPracticeCount} need more practice
           </p>
         </PageHeading>
-        <ul className="mt-6 space-y-2">
+        <ul className="mt-6 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card">
           {targets.map(({ jamo }) => {
             const count = counts[jamo]
             const total = count ? count.accepted + count.rejected : 0
             return (
               <li
                 key={jamo}
-                className="flex justify-between rounded-3xl border border-line bg-card/85 p-4 text-ink shadow-sm"
+                className="flex items-center justify-between py-4 text-ink"
               >
                 <span className="text-xl">{jamo}</span>
                 <span className="text-sm text-muted">

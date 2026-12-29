@@ -6,6 +6,7 @@ import {
   segmentTargetWords,
   type HangulTargetSize,
 } from './hangul-target-layout'
+import TargetTile, { missMark } from './TargetTile'
 
 // Theme tokens, so the glyph colors follow light and dark.
 const COLORS = {
@@ -13,12 +14,6 @@ const COLORS = {
   current: 'var(--color-glyph-current)',
   pending: 'var(--color-glyph-pending)',
 }
-const TILE_LOOK =
-  'rounded-md border border-lavender-100 bg-lavender-50 shadow-soft'
-
-const tileClass = (size: HangulTargetSize) =>
-  `${HANGUL_TARGET_SIZES[size].tile} ${TILE_LOOK}`
-
 const spaceClass = (size: HangulTargetSize) =>
   `flex items-end ${HANGUL_TARGET_SIZES[size].space}`
 
@@ -68,15 +63,43 @@ interface JamoSvgHangulTargetProps {
   size?: HangulTargetSize
 }
 
+/** A typed space: an underline as wide as the space, in both renderers. */
+export function SpaceStep({
+  state,
+  size,
+  miss,
+}: {
+  state: keyof typeof COLORS
+  size: HangulTargetSize
+  miss?: 'a' | 'b'
+}) {
+  return (
+    <span
+      className={spaceClass(size)}
+      data-testid="space-step"
+      data-state={state}
+      data-miss={state === 'current' ? miss : undefined}
+      aria-hidden="true"
+    >
+      <span
+        className={`h-1.5 w-full rounded-full ${state === 'current' ? 'target-underline' : ''}`}
+        style={{ backgroundColor: COLORS[state] }}
+      />
+    </span>
+  )
+}
+
 /** Renders each syllable as Pretendard SVG paths, one per typed key. */
 export default function JamoSvgHangulTarget({
   session,
   glyphs,
   unitsPerEm,
   className = '',
-  size = 'regular',
+  size = 'medium',
 }: JamoSvgHangulTargetProps) {
   const characters = Array.from(session.targetText)
+  const currentSyllable = session.expectedKeys[session.keyIndex]?.syllableIndex
+  const miss = missMark(session)
   const keyIndexes = new Map<number, number[]>()
   session.expectedKeys.forEach((key, index) => {
     const list = keyIndexes.get(key.syllableIndex) ?? []
@@ -100,39 +123,39 @@ export default function JamoSvgHangulTarget({
             // A space is a typed step too: a narrow gap with a state-colored bar.
             const state = stateFor(indexes[0], session.keyIndex)
             return (
-              <span
+              <SpaceStep
                 key={syllableIndex}
-                className={spaceClass(size)}
-                data-testid="space-step"
-                data-state={state}
-                aria-hidden="true"
-              >
-                <span
-                  className="h-1.5 w-full rounded-full"
-                  style={{ backgroundColor: COLORS[state] }}
-                />
-              </span>
+                state={state}
+                size={size}
+                miss={miss}
+              />
             )
           }
           const glyph = glyphs.get(syllable)
           if (!glyph) return null
           return (
-            <svg
+            <TargetTile
               key={syllableIndex}
-              viewBox={`0 0 ${glyph.width} ${unitsPerEm}`}
-              className={`${tileClass(size)} ${HANGUL_TARGET_SIZES[size].padding}`}
-              data-syllable={syllable}
-              aria-hidden="true"
+              size={size}
+              current={syllableIndex === currentSyllable}
+              miss={miss}
             >
-              {glyph.paths.map((path, step) => (
-                <path
-                  key={step}
-                  d={path.d}
-                  fillRule="evenodd"
-                  style={{ fill: fillFor(indexes[step], session.keyIndex) }}
-                />
-              ))}
-            </svg>
+              <svg
+                viewBox={`0 0 ${glyph.width} ${unitsPerEm}`}
+                className={`h-full w-full ${HANGUL_TARGET_SIZES[size].padding}`}
+                data-syllable={syllable}
+                aria-hidden="true"
+              >
+                {glyph.paths.map((path, step) => (
+                  <path
+                    key={step}
+                    d={path.d}
+                    fillRule="evenodd"
+                    style={{ fill: fillFor(indexes[step], session.keyIndex) }}
+                  />
+                ))}
+              </svg>
+            </TargetTile>
           )
         }}
       />
@@ -144,7 +167,7 @@ export function PendingHangulTiles({
   spaces,
   label,
   className = '',
-  size = 'regular',
+  size = 'medium',
 }: {
   /** One entry per typed character; true where it is a space. */
   spaces: boolean[]
@@ -171,9 +194,9 @@ export function PendingHangulTiles({
               data-testid="pending-space-tile"
             />
           ) : (
-            <div
+            <TargetTile
               key={index}
-              className={tileClass(size)}
+              size={size}
               data-testid="pending-hangul-tile"
             />
           )

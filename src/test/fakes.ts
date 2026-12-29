@@ -1,5 +1,7 @@
 import type { JamoStats } from '../domain/models/jamo-stat'
 import type { JamoStatsRepository } from '../domain/repositories/jamo-stats-repository'
+import type { PeriodStats } from '../domain/models/player-stats'
+import type { PeriodStatsRepository } from '../domain/repositories/period-stats-repository'
 import type { CourseRepository } from '../domain/repositories/course-repository'
 import type { LessonRepository } from '../domain/repositories/lesson-repository'
 import type { ProgressRepository } from '../domain/repositories/progress-repository'
@@ -377,5 +379,26 @@ export class FakeJamoStatsRepository implements JamoStatsRepository {
 
   async getJamoStats(userId: string): Promise<JamoStats> {
     return this.stats[userId] ?? {}
+  }
+}
+
+export class FakePeriodStatsRepository implements PeriodStatsRepository {
+  constructor(
+    private readonly daily: Record<string, Record<string, PeriodStats>> = {},
+    private readonly monthly: Record<string, Record<string, PeriodStats>> = {},
+  ) {}
+
+  async getDailyStats(userId: string, dates: string[]) {
+    return this.pick(this.daily[userId], dates)
+  }
+
+  async getMonthlyStats(userId: string, months: string[]) {
+    return this.pick(this.monthly[userId], months)
+  }
+
+  private pick(docs: Record<string, PeriodStats> = {}, ids: string[]) {
+    return Object.fromEntries(
+      Object.entries(docs).filter(([id]) => ids.includes(id)),
+    )
   }
 }

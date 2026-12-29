@@ -83,6 +83,24 @@ describe('VirtualKeyboard', () => {
     expect(onKeyPress).toHaveBeenCalledWith('KeyQ', true)
   })
 
+  it.each([
+    ['KeyQ', 'left hand', 1],
+    ['KeyT', 'left hand', 1],
+    ['KeyO', 'right hand', 0],
+    ['Slash', 'right hand', 0],
+  ])('points %s, a %s key, to the other Shift', (code, _hand, expected) => {
+    render(
+      <VirtualKeyboard
+        nextKey={{ code, shift: true }}
+        showEnglishKeys
+        opacity={1}
+      />,
+    )
+    const shifts = screen.getAllByLabelText('Shift ⇧')
+    expect(shifts[expected]).toHaveAttribute('data-next-shift')
+    expect(shifts[1 - expected]).not.toHaveAttribute('data-next-shift')
+  })
+
   it('sends a touched Space key through the supplied physical-key callback', () => {
     const onKeyPress = vi.fn()
     render(

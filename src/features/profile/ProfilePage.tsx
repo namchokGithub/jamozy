@@ -1,24 +1,25 @@
 import { useState, type ReactNode } from 'react'
 import { useLoaderData, useFetcher } from 'react-router'
-import { Award, BookOpen, Clock, Gauge, Keyboard, Target } from 'lucide-react'
+import { Award, BookOpen, Clock, Keyboard, Target } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { ProfileLoaderData } from './ProfilePage.loader'
 import { formatTypingTime } from './format-typing-time'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import type { RebirthActionData } from './ProfilePage.action'
 import { closesRebirthModal } from './rebirth-action-state'
-
-// Pastel accents follow Home: color stays on the icon, cards stay warm white.
-const accents = {
-  coral: 'bg-coral-100 text-coral-600',
-  lavender: 'bg-lavender-100 text-lavender-600',
-  mint: 'bg-mint-100 text-mint-700',
-}
-
-const cardClass = 'rounded-3xl border border-line bg-card shadow-card'
+import { formatExp } from './format-exp'
+import { PeriodStatsSection } from './PeriodStatsSection'
+import { accents, cardClass, type Accent } from './profile-styles'
+import {
+  JamoRankingsSection,
+  LessonRankingsSection,
+  RecordsSection,
+  StreakBadge,
+} from './ProfileStatsSections'
+import { SectionHeader } from './SectionHeader'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ranks = [
@@ -202,7 +203,7 @@ const sparklePositions = [
 ] as const
 
 export default function ProfilePage() {
-  const { summary } = useLoaderData() as ProfileLoaderData
+  const { summary, stats } = useLoaderData() as ProfileLoaderData
   const fetcher = useFetcher<RebirthActionData>()
   const [confirming, setConfirming] = useState(false)
   const [operationId] = useState(() => crypto.randomUUID())
@@ -210,7 +211,7 @@ export default function ProfilePage() {
     label: string
     value: ReactNode
     icon: ReactNode
-    accent: keyof typeof accents
+    accent: Accent
   }[] = [
     {
       label: 'Lessons completed',
@@ -237,49 +238,25 @@ export default function ProfilePage() {
       accent: 'coral',
     },
     {
-      label: 'Average speed',
-      value: `${Math.round(summary.stats.averageSpeedWpm)} WPM`,
-      icon: <Gauge aria-hidden="true" size={16} />,
-      accent: 'lavender',
-    },
-    {
       label: 'Total typing time',
       value: formatTypingTime(summary.stats.totalTypingTimeSeconds),
       icon: <Clock aria-hidden="true" size={16} />,
-      accent: 'mint',
+      accent: 'lavender',
     },
   ]
-  const aggregate = summary.sessionAggregate
   const rank = rankForLevel(summary.level)
   const expRemaining = Math.max(
     summary.expToNextLevel - summary.expIntoLevel,
     0,
   )
   const canRebirth = summary.level >= 100
-  const aggregateStats = [
-    { label: 'EXP earned', value: `+${aggregate.exp}` },
-    {
-      label: 'Accuracy',
-      value: `${Math.round(
-        (aggregate.acceptedKeystrokes /
-          (aggregate.acceptedKeystrokes + aggregate.rejectedKeystrokes)) *
-          100 || 0,
-      )}%`,
-    },
-    {
-      label: 'Speed',
-      value: `${Math.round(
-        aggregate.acceptedKeystrokes /
-          5 /
-          (aggregate.totalTypingTimeSeconds / 60) || 0,
-      )} WPM`,
-    },
-  ]
 
   return (
     <PageSurface contentClassName="max-w-5xl">
-      <PageNav backTo="/" backLabel="Home" />
-      <section className={`${cardClass} relative overflow-hidden p-7`}>
+      <AppHeader backTo="/" backLabel="Home" />
+      <section
+        className={`${cardClass} relative mt-6 overflow-hidden p-6 sm:p-7`}
+      >
         <div
           className={`absolute right-5 top-5 flex h-20 w-20 items-center justify-center rounded-full border-4 sm:right-7 sm:top-7 sm:h-24 sm:w-24 ${rank.ringClass}`}
         >
@@ -299,6 +276,7 @@ export default function ProfilePage() {
             {rank.name}
           </span>
         </div>
+        <StreakBadge streak={stats.streak} />
         <div className="mt-6 flex items-end justify-between gap-4">
           <p className="text-sm font-bold text-ink">
             {formatExp(summary.expIntoLevel)} /{' '}
@@ -315,7 +293,7 @@ export default function ProfilePage() {
           aria-label="EXP progress"
         />
         <dl className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-line-soft bg-sand/70 px-4 py-3">
+          <div className="rounded-2xl bg-sand px-4 py-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
               Rebirths
             </dt>
@@ -323,7 +301,7 @@ export default function ProfilePage() {
               {summary.rebirthCount ?? 0}
             </dd>
           </div>
-          <div className="rounded-2xl border border-line-soft bg-sand/70 px-4 py-3">
+          <div className="rounded-2xl bg-sand px-4 py-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
               Perk Points
             </dt>
@@ -383,6 +361,11 @@ export default function ProfilePage() {
         </div>
       </Modal>
 
+      <PeriodStatsSection periods={stats.periods} />
+      <RecordsSection playerStats={stats.playerStats} />
+      <JamoRankingsSection jamo={stats.jamo} />
+      <LessonRankingsSection lessons={stats.lessons} />
+
       <section className="mt-10" aria-label="Learning statistics">
         <SectionHeader eyebrow="LOOK HOW FAR YOU'VE COME">
           Your gentle progress
@@ -401,28 +384,8 @@ export default function ProfilePage() {
           ))}
         </dl>
       </section>
-
-      {aggregate.exercisesAttempted > 0 && (
-        <section className="mt-10" aria-label="Since tracking began">
-          <SectionHeader eyebrow="SESSION HISTORY">
-            Since tracking began
-          </SectionHeader>
-          <dl className={`${cardClass} mt-4 grid grid-cols-3 gap-4 p-5`}>
-            {aggregateStats.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="text-sm font-semibold text-muted">{label}</dt>
-                <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
     </PageSurface>
   )
-}
-
-function formatExp(value: number): string {
-  return new Intl.NumberFormat('en-US').format(value)
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -493,22 +456,5 @@ export function RankMascot({ rank }: { rank: (typeof ranks)[number] }) {
           </motion.span>
         ))}
     </>
-  )
-}
-
-function SectionHeader({
-  eyebrow,
-  children,
-}: {
-  eyebrow: string
-  children: ReactNode
-}) {
-  return (
-    <div>
-      <p className="text-sm font-semibold text-coral-600">{eyebrow}</p>
-      <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">
-        {children}
-      </h2>
-    </div>
   )
 }

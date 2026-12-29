@@ -18,7 +18,10 @@ import {
 } from './learning-path-order'
 import { deviceTimeZone, sessionStatsFrom } from '../domain/models/player-stats'
 import type { LessonType } from '../domain/models/lesson'
-import { sessionRewardExp, type ExpRewardItem } from '../domain/models/exp-reward'
+import {
+  sessionRewardExp,
+  type ExpRewardItem,
+} from '../domain/models/exp-reward'
 
 export interface CompleteLessonSessionDeps {
   courseRepo: CourseRepository
@@ -33,6 +36,8 @@ export interface CompleteLessonOutcome {
   progress: Progress
   expGained: number
   level: number
+  /** This session's EXP crossed a level. */
+  leveledUp: boolean
   unlockedNextLessonId: string | null
 }
 
@@ -173,7 +178,12 @@ export async function completeLessonSession(
       acceptedKeystrokes: result.acceptedKeystrokes,
       rejectedKeystrokes: result.rejectedKeystrokes,
       expGained,
-      ...sessionStatsFrom(result.exercises ?? [], lesson?.type, profile.timezone ?? deviceTimeZone(), now),
+      ...sessionStatsFrom(
+        result.exercises ?? [],
+        lesson?.type,
+        profile.timezone ?? deviceTimeZone(),
+        now,
+      ),
       isReplay: wasAlreadyCompleted,
     },
     {
@@ -181,21 +191,30 @@ export async function completeLessonSession(
       progress,
       reviewItems: wasAlreadyCompleted
         ? []
-        : await reviewEffects(deps.reviewRepo, userId, lessonId, result, now, lesson?.type),
+        : await reviewEffects(
+            deps.reviewRepo,
+            userId,
+            lessonId,
+            result,
+            now,
+            lesson?.type,
+          ),
     },
   )
   const persistedProgress =
     submission.effects.progress.find(
       (candidate) => candidate.lessonId === lessonId,
     ) ?? completed
+  const { expGained: savedExp } = submission.session
+  const { currentExp, rebirthCount } = progressionOf(profile)
+  // A duplicate's EXP is already in the profile.
+  const expAfter = currentExp + (submission.wasDuplicate ? 0 : savedExp)
+  const level = levelFromExp(expAfter, rebirthCount)
   return {
     progress: persistedProgress,
-    expGained: submission.session.expGained,
-    level: levelFromExp(
-      progressionOf(profile).currentExp +
-        (submission.wasDuplicate ? 0 : submission.session.expGained),
-      progressionOf(profile).rebirthCount,
-    ),
+    expGained: savedExp,
+    level,
+    leveledUp: levelFromExp(expAfter - savedExp, rebirthCount) < level,
     unlockedNextLessonId,
   }
 }

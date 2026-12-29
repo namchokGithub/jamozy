@@ -12,7 +12,7 @@ export default function WeakJamoCard({ overview }: { overview: JamoOverview }) {
   const { weakJamo } = overview
   if (weakJamo) {
     return (
-      <section className="mt-6 rounded-3xl border border-line bg-card/85 p-4 text-ink shadow-sm">
+      <section className="mt-6 rounded-3xl bg-card p-5 text-ink shadow-card">
         <h2 className="font-semibold">Practice weak jamo</h2>
         <p className="mt-1 text-sm text-muted">
           {weakJamo.targets
@@ -33,7 +33,7 @@ export default function WeakJamoCard({ overview }: { overview: JamoOverview }) {
   }
   const nearest = nearestToUnlock(overview.stats)
   return (
-    <section className="mt-6 rounded-3xl border border-line bg-card/85 p-4 text-ink shadow-sm">
+    <section className="mt-6 rounded-3xl bg-card p-5 text-ink shadow-card">
       <h2 className="font-semibold">Practice weak jamo</h2>
       <p className="mt-1 text-sm text-muted">
         {nearest
@@ -42,7 +42,7 @@ export default function WeakJamoCard({ overview }: { overview: JamoOverview }) {
       </p>
       <span
         aria-disabled="true"
-        className={`${buttonClasses} cursor-not-allowed border-line bg-sand text-faint`}
+        className={`${buttonClasses} cursor-not-allowed border-line bg-sand text-subtle`}
       >
         Locked
       </span>
