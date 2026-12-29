@@ -48,17 +48,14 @@ function StatusPill({ status }: { status: LessonProgressStatus | undefined }) {
 const countCompleted = ({ lessons }: CourseMapUnit) =>
   lessons.filter(({ progress }) => progress?.status === 'completed').length
 
-// The unit the learner is on: the first with an unlocked lesson, else the
-// first with any lesson not yet completed.
-function currentUnitId(units: CourseMapUnit[]): string | undefined {
+// The lesson the learner is on: the first unlocked one, else the first not yet
+// completed. A new learner has no progress at all, so that is lesson one.
+function currentLessonId(units: CourseMapUnit[]): string | undefined {
+  const lessons = units.flatMap((unit) => unit.lessons)
   const current =
-    units.find(({ lessons }) =>
-      lessons.some(({ progress }) => progress?.status === 'unlocked'),
-    ) ??
-    units.find(({ lessons }) =>
-      lessons.some(({ progress }) => progress?.status !== 'completed'),
-    )
-  return current?.unit.id
+    lessons.find(({ progress }) => progress?.status === 'unlocked') ??
+    lessons.find(({ progress }) => progress?.status !== 'completed')
+  return current?.lesson.id
 }
 
 function UnitSection({
@@ -167,12 +164,9 @@ export default function CourseMapPage() {
   const {
     courseMap: { course, units },
   } = useLoaderData() as CourseMapLoaderData
-  const openUnitId = currentUnitId(units)
   const lessons = units.flatMap((unit) => unit.lessons)
   const completed = units.reduce((sum, unit) => sum + countCompleted(unit), 0)
-  const continueLessonId = lessons.find(
-    ({ progress }) => progress?.status === 'unlocked',
-  )?.lesson.id
+  const continueLessonId = currentLessonId(units)
 
   return (
     <PageSurface contentClassName="max-w-5xl">
@@ -212,7 +206,9 @@ export default function CourseMapPage() {
               mapUnit={unit}
               number={index + 1}
               isLast={index === units.length - 1}
-              isCurrent={unit.unit.id === openUnitId}
+              isCurrent={unit.lessons.some(
+                ({ lesson }) => lesson.id === continueLessonId,
+              )}
               continueLessonId={continueLessonId}
             />
           ))}
