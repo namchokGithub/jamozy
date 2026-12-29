@@ -38,7 +38,7 @@ Out of scope:
 4. **Jamo rankings**: four cells — Most practiced, Most mistyped, Weakest,
    Strongest.
 5. **Lesson rankings**: Best accuracy lesson, Most replayed lesson.
-6. **Existing sections**: "Your gentle progress" (the six legacy `UserStats`
+6. **Existing sections**: "Your gentle progress" (five legacy `UserStats`
    metrics) stays, below the new sections.
 
 The "Since tracking began" section is removed. Its EXP, Accuracy, and Speed

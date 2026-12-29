@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useLoaderData, useFetcher } from 'react-router'
-import { Award, BookOpen, Clock, Gauge, Keyboard, Target } from 'lucide-react'
+import { Award, BookOpen, Clock, Keyboard, Target } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { ProfileLoaderData } from './ProfilePage.loader'
 import { formatTypingTime } from './format-typing-time'
@@ -238,16 +238,10 @@ export default function ProfilePage() {
       accent: 'coral',
     },
     {
-      label: 'Average speed',
-      value: `${Math.round(summary.stats.averageSpeedWpm)} WPM`,
-      icon: <Gauge aria-hidden="true" size={16} />,
-      accent: 'lavender',
-    },
-    {
       label: 'Total typing time',
       value: formatTypingTime(summary.stats.totalTypingTimeSeconds),
       icon: <Clock aria-hidden="true" size={16} />,
-      accent: 'mint',
+      accent: 'lavender',
     },
   ]
   const rank = rankForLevel(summary.level)

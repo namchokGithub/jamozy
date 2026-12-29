@@ -92,7 +92,7 @@ const periodPanel = () => screen.findByRole('tabpanel')
 const region = (name: string) => screen.findByRole('region', { name })
 
 describe('ProfilePage', () => {
-  it('renders level, partial EXP progress, and all six stats', async () => {
+  it('renders level, partial EXP progress, and all five stats', async () => {
     renderPage(makeSummary())
 
     expect(await screen.findByText('Level 3')).toBeInTheDocument()
@@ -101,7 +101,7 @@ describe('ProfilePage', () => {
     expect(screen.getByText('84')).toBeInTheDocument()
     expect(screen.getByText('99%')).toBeInTheDocument()
     expect(screen.getByText('100%')).toBeInTheDocument()
-    expect(screen.getByText('24 WPM')).toBeInTheDocument()
+    expect(screen.queryByText('Average speed')).not.toBeInTheDocument()
     expect(screen.getByText('1h 1m')).toBeInTheDocument()
   })
 
@@ -114,7 +114,7 @@ describe('ProfilePage', () => {
     )
   })
 
-  it('rounds fractional accuracy/speed stats for display without rescaling them', async () => {
+  it('rounds fractional accuracy stats for display without rescaling them', async () => {
     renderPage(
       makeSummary({
         stats: {
@@ -130,7 +130,6 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText('33%')).toBeInTheDocument()
     expect(screen.getByText('67%')).toBeInTheDocument()
-    expect(screen.getByText('10 WPM')).toBeInTheDocument()
   })
 
   it('renders an EXP progress bar reflecting progress into the current level', async () => {
@@ -164,7 +163,6 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Level 1')).toBeInTheDocument()
     expect(screen.getByText('0 / 50 EXP')).toBeInTheDocument()
     expect(screen.getAllByText('0%')).toHaveLength(2)
-    expect(screen.getByText('0 WPM')).toBeInTheDocument()
     expect(screen.getByText('0 min')).toBeInTheDocument()
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument()
     expect(screen.queryByText('undefined')).not.toBeInTheDocument()
