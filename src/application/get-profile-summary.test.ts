@@ -6,6 +6,7 @@ import {
   type UserProfile,
   type UserStats,
 } from '../domain/models/user-profile'
+import { deviceTimeZone, emptyPlayerStats } from '../domain/models/player-stats'
 import { emptySessionAggregate } from '../domain/models/session-aggregate'
 
 const sampleStats: UserStats = {
@@ -34,6 +35,8 @@ describe('getProfileSummary', () => {
       expToNextLevel: 50,
       stats: defaultUserProfile('user1', now).stats,
       sessionAggregate: emptySessionAggregate(),
+      playerStats: emptyPlayerStats(),
+      timeZone: deviceTimeZone(),
     })
   })
 
@@ -59,6 +62,8 @@ describe('getProfileSummary', () => {
       expToNextLevel: 187,
       stats: sampleStats,
       sessionAggregate: emptySessionAggregate(),
+      playerStats: emptyPlayerStats(),
+      timeZone: deviceTimeZone(),
     })
   })
 
@@ -154,6 +159,25 @@ describe('getProfileSummary', () => {
 
     expect(below.level).toBe(2)
     expect(at.level).toBe(3)
+  })
+
+  it('returns the stored playerStats and timezone', async () => {
+    const userProfileRepo = new FakeUserProfileRepository()
+    const playerStats = {
+      ...emptyPlayerStats(),
+      activeDays: 3,
+      streak: { current: 2, longest: 3, lastActiveDate: '2026-10-16' },
+    }
+    await userProfileRepo.saveUserProfile('user1', {
+      ...defaultUserProfile('user1', new Date('2025-01-01')),
+      playerStats,
+      timezone: 'Pacific/Kiritimati',
+    })
+
+    const summary = await getProfileSummary(userProfileRepo, 'user1')
+
+    expect(summary.playerStats).toEqual(playerStats)
+    expect(summary.timeZone).toBe('Pacific/Kiritimati')
   })
 
   it('never writes anything (a GET must stay a pure read)', async () => {

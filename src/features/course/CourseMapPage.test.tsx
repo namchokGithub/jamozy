@@ -58,22 +58,30 @@ function renderPage(courseMap: CourseMap) {
 }
 
 describe('CourseMapPage', () => {
-  it('shows a Locked badge but keeps the lesson link clickable when there is no progress yet', async () => {
+  it('offers Continue on the first lesson when there is no progress yet, and keeps the locked ones clickable', async () => {
     const courseMap: CourseMap = {
       course: makeCourse(),
       units: [
+        { unit: makeUnit('u0', 0), lessons: [] },
         {
           unit: makeUnit('u1', 1),
-          lessons: [{ lesson: makeLesson('l1', 'u1'), progress: null }],
+          lessons: [
+            { lesson: makeLesson('l1', 'u1'), progress: null },
+            { lesson: makeLesson('l2', 'u1'), progress: null },
+          ],
         },
       ],
     }
     renderPage(courseMap)
 
-    // u1 opens on its own: it is the first unit with an unfinished lesson.
-    const link = await screen.findByRole('link', { name: /Lesson l1/i })
-    expect(link).toHaveAttribute('href', '/lessons/l1')
-    expect(screen.getByText('Locked')).toBeInTheDocument()
+    // u1 opens on its own: it holds the first unfinished lesson.
+    expect(
+      await screen.findByRole('link', { name: /Lesson l1 ?Continue/ }),
+    ).toHaveAttribute('href', '/lessons/l1')
+    expect(
+      screen.getByRole('link', { name: /Lesson l2 ?Locked/ }),
+    ).toHaveAttribute('href', '/lessons/l2')
+    expect(screen.getAllByText('Continue')).toHaveLength(1)
   })
 
   it('shows an empty-state message for a unit with no lessons, without crashing', async () => {
@@ -132,6 +140,15 @@ describe('CourseMapPage', () => {
     expect(screen.getByRole('button', { name: /Unit u1/i })).toHaveAttribute(
       'aria-expanded',
       'false',
+    )
+    // Only the current lesson offers Continue, and both levels show progress.
+    expect(screen.getAllByText('Continue')).toHaveLength(1)
+    expect(
+      screen.getByRole('link', { name: /Lesson l2 ?Continue/ }),
+    ).toHaveAttribute('href', '/lessons/l2')
+    expect(screen.getByText('1 of 2 lessons')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Unit u1/ })).toHaveTextContent(
+      'Completed lessons: 1 / 1',
     )
   })
 

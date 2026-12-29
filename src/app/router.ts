@@ -12,10 +12,12 @@ import {
   LocalReviewRepository,
   LocalUserProfileRepository,
   LocalJamoStatsRepository,
+  LocalPeriodStatsRepository,
 } from '../infrastructure/local/local-repositories'
 import { LocalSessionSubmissionRepository } from '../infrastructure/local/local-session-submission-repository'
 import { FirebaseSessionSubmissionRepository } from '../infrastructure/firebase/repositories/firebase-session-submission-repository'
 import { FirebaseJamoStatsRepository } from '../infrastructure/firebase/repositories/firestore-jamo-stats'
+import { FirebasePeriodStatsRepository } from '../infrastructure/firebase/repositories/firestore-period-stats'
 import { LocalRebirthRepository } from '../infrastructure/local/local-rebirth-repository'
 import { FirebaseRebirthRepository } from '../infrastructure/firebase/repositories/firebase-rebirth-repository'
 import { LocalGuestMigrationRepository } from '../infrastructure/local/local-guest-migration-repository'
@@ -27,6 +29,7 @@ import { LocalHomeSyncJobRepository } from '../infrastructure/local/local-home-s
 import { LocalHomeStateRepository } from '../infrastructure/local/local-home-state-repository'
 import { StaticHomeContentRepository } from '../infrastructure/static/static-home-content-repository'
 import { createHomeServices } from './home-services'
+import { confirmProgression } from '../features/home/confirmed-progression'
 import { prefetchHangulTargets } from '../features/typing/prefetch-hangul-targets'
 import { FirebaseAuthRepository } from '../infrastructure/firebase/firebase-auth-repository'
 import { FirebaseAdminAuthRepository } from '../infrastructure/firebase/firebase-admin-auth-repository'
@@ -109,6 +112,7 @@ const learners = createLearnerRepositories({
     userProfileRepo: localUserProfileRepo,
     sessionSubmissionRepo: new LocalSessionSubmissionRepository(),
     jamoStatsRepo: new LocalJamoStatsRepository(),
+    periodStatsRepo: new LocalPeriodStatsRepository(),
   },
   authenticated: {
     progressRepo: firebaseProgressRepo,
@@ -116,6 +120,7 @@ const learners = createLearnerRepositories({
     userProfileRepo: firebaseUserProfileRepo,
     sessionSubmissionRepo: new FirebaseSessionSubmissionRepository(),
     jamoStatsRepo: new FirebaseJamoStatsRepository(),
+    periodStatsRepo: new FirebasePeriodStatsRepository(),
   },
   rebirth: {
     guest: new LocalRebirthRepository(),
@@ -128,6 +133,7 @@ const {
   userProfileRepo,
   sessionSubmissionRepo,
   jamoStatsRepo,
+  periodStatsRepo,
   rebirthRepo,
   getActiveUser,
 } = learners
@@ -152,6 +158,7 @@ export const homeOutbox = new HomeOutbox({
         error,
       )
   },
+  onSessionSaved: confirmProgression,
 })
 void homeOutbox.drain()
 window.addEventListener('online', () => void homeOutbox.drain())
@@ -265,8 +272,6 @@ export const router = createBrowserRouter([
       userProfileRepo,
       ensureUser: getActiveUser,
       auth: firebaseAuthRepo,
-      getActiveSession: () => sessionManager.getActiveSession(),
-      migrateGuestData,
       onePage: {
         courseRepo,
         lessonRepo,
@@ -371,6 +376,10 @@ export const router = createBrowserRouter([
     loader: createProfileLoader({
       userProfileRepo,
       progressRepo,
+      periodStatsRepo,
+      jamoStatsRepo,
+      homeContentRepo,
+      lessonRepo,
       ensureUser: getActiveUser,
     }),
     action: createRebirthAction({ rebirthRepo, ensureUser: getActiveUser }),

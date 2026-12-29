@@ -34,7 +34,7 @@ function warn(reason: string) {
 export default function HangulTarget({
   session,
   className = '',
-  size = 'regular',
+  size = 'medium',
 }: HangulTargetProps) {
   const [enabled] = useState(isJamoSvgRendererEnabled)
   const { targetText, expectedKeys } = session

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isKeyForOtherControl } from './typing-key-target'
 
 export function usePressedKeyCodes(): ReadonlySet<string> {
   const [pressedCodes, setPressedCodes] = useState<ReadonlySet<string>>(
@@ -16,7 +17,9 @@ export function usePressedKeyCodes(): ReadonlySet<string> {
       })
     }
     const clearPressed = () => setPressedCodes(new Set())
-    const handleKeyDown = (event: KeyboardEvent) => setPressed(event.code, true)
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isKeyForOtherControl(event)) setPressed(event.code, true)
+    }
     const handleKeyUp = (event: KeyboardEvent) => setPressed(event.code, false)
     const handleVisibilityChange = () => {
       if (document.visibilityState !== 'visible') clearPressed()

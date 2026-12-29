@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeTargetSize, segmentTargetWords } from './hangul-target-layout'
+import { segmentTargetWords, targetSizeFor } from './hangul-target-layout'
 
 describe('segmentTargetWords', () => {
   it('groups syllables into words split by spaces', () => {
@@ -18,12 +18,20 @@ describe('segmentTargetWords', () => {
   })
 })
 
-describe('homeTargetSize', () => {
-  it('steps tiles down as the target grows, counting spaces', () => {
-    expect(homeTargetSize('죄송합니다')).toBe('homeLarge')
-    expect(homeTargetSize('저는 학생')).toBe('homeLarge')
-    expect(homeTargetSize('저는 학생이에')).toBe('homeMedium')
-    expect(homeTargetSize('저는 학생입니다')).toBe('homeMedium')
-    expect(homeTargetSize('만나서 반갑습니다')).toBe('compact')
+describe('targetSizeFor', () => {
+  it.each([
+    ['가', 'large'],
+    ['죄송합니다', 'large'],
+    ['저는 학생이에', 'medium'],
+    ['저는 학생입니다', 'medium'],
+    ['만나서 반갑습니다', 'small'],
+    ['저는 매일 아침 커피를 마시고 학교에 갑니다', 'small'],
+  ])('shows %s as %s, counting spaces', (target, size) => {
+    expect(targetSizeFor([target])).toBe(size)
+  })
+
+  it('uses the longest target for the whole lesson', () => {
+    expect(targetSizeFor(['가', '만나서 반갑습니다', '나'])).toBe('small')
+    expect(targetSizeFor([])).toBe('large')
   })
 })

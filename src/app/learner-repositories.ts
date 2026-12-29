@@ -4,12 +4,13 @@ import type { UserProfileRepository } from '../domain/repositories/user-profile-
 import type { UserSessionRepository } from '../domain/repositories/user-session-repository'
 import type { SessionSubmissionRepository } from '../domain/repositories/session-submission-repository'
 import type { JamoStatsRepository } from '../domain/repositories/jamo-stats-repository'
+import type { PeriodStatsRepository } from '../domain/repositories/period-stats-repository'
 import type { RebirthRepository } from '../domain/repositories/rebirth-repository'
 
 export function createLearnerRepositories(deps: {
   sessions: UserSessionRepository
-  guest: { progressRepo: ProgressRepository; reviewRepo: ReviewRepository; userProfileRepo: UserProfileRepository; sessionSubmissionRepo: SessionSubmissionRepository; jamoStatsRepo: JamoStatsRepository }
-  authenticated: { progressRepo: ProgressRepository; reviewRepo: ReviewRepository; userProfileRepo: UserProfileRepository; sessionSubmissionRepo: SessionSubmissionRepository; jamoStatsRepo: JamoStatsRepository }
+  guest: { progressRepo: ProgressRepository; reviewRepo: ReviewRepository; userProfileRepo: UserProfileRepository; sessionSubmissionRepo: SessionSubmissionRepository; jamoStatsRepo: JamoStatsRepository; periodStatsRepo: PeriodStatsRepository }
+  authenticated: { progressRepo: ProgressRepository; reviewRepo: ReviewRepository; userProfileRepo: UserProfileRepository; sessionSubmissionRepo: SessionSubmissionRepository; jamoStatsRepo: JamoStatsRepository; periodStatsRepo: PeriodStatsRepository }
   rebirth: { guest: RebirthRepository; authenticated: RebirthRepository }
 }) {
   const active = async () => deps.sessions.getActiveSession()
@@ -22,6 +23,7 @@ export function createLearnerRepositories(deps: {
     userProfileRepo: { getUserProfile: async (u: string) => (await choose(deps.guest.userProfileRepo, deps.authenticated.userProfileRepo)).getUserProfile(u), saveUserProfile: async (u: string, p: Parameters<UserProfileRepository['saveUserProfile']>[1]) => (await choose(deps.guest.userProfileRepo, deps.authenticated.userProfileRepo)).saveUserProfile(u, p) } satisfies UserProfileRepository,
     sessionSubmissionRepo: { submit: async (u: string, s: Parameters<SessionSubmissionRepository['submit']>[1], e: Parameters<SessionSubmissionRepository['submit']>[2]) => (await choose(deps.guest.sessionSubmissionRepo, deps.authenticated.sessionSubmissionRepo)).submit(u, s, e) } satisfies SessionSubmissionRepository,
     jamoStatsRepo: { getJamoStats: async (u: string) => (await choose(deps.guest.jamoStatsRepo, deps.authenticated.jamoStatsRepo)).getJamoStats(u) } satisfies JamoStatsRepository,
+    periodStatsRepo: { getDailyStats: async (u: string, dates: string[]) => (await choose(deps.guest.periodStatsRepo, deps.authenticated.periodStatsRepo)).getDailyStats(u, dates), getMonthlyStats: async (u: string, months: string[]) => (await choose(deps.guest.periodStatsRepo, deps.authenticated.periodStatsRepo)).getMonthlyStats(u, months) } satisfies PeriodStatsRepository,
     rebirthRepo: { rebirth: async (u: string, id: string, now: Date) => (await choose(deps.rebirth.guest, deps.rebirth.authenticated)).rebirth(u, id, now) } satisfies RebirthRepository,
   }
 }

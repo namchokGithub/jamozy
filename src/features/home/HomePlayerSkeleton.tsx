@@ -1,24 +1,22 @@
-// Placeholder for the Home player while its learning path loads.
+// Placeholder for the Learning Path player, the only Home player that waits
+// on Firestore. Blocks follow its layout: title, course tabs, workspace.
 export default function HomePlayerSkeleton() {
   return (
     <section
-      className="mt-7 rounded-4xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7"
+      className="mt-4"
       aria-label="Loading your practice room"
       aria-busy="true"
     >
-      <div className="h-4 w-44 animate-pulse rounded-full bg-lavender-100" />
-      <div className="mt-3 h-7 w-56 animate-pulse rounded-full bg-lavender-100" />
-      <div className="mt-5 flex gap-2">
+      <div className="h-7 w-56 animate-pulse rounded-full bg-lavender-100" />
+      <div className="mt-4 flex gap-2">
         <div className="h-9 w-28 animate-pulse rounded-full bg-lavender-100" />
         <div className="h-9 w-28 animate-pulse rounded-full bg-lavender-100" />
       </div>
-      <div className="mt-3 flex gap-2">
-        <div className="h-8 w-24 animate-pulse rounded-2xl bg-sand" />
-        <div className="h-8 w-24 animate-pulse rounded-2xl bg-sand" />
-        <div className="h-8 w-24 animate-pulse rounded-2xl bg-sand" />
+      <div className="mx-auto mt-4 max-w-5xl space-y-2 rounded-3xl bg-card p-3 shadow-card">
+        <div className="h-11" />
+        <div className="h-58 animate-pulse rounded-2xl bg-page-soft" />
+        <div className="h-60 animate-pulse rounded-2xl bg-page-soft" />
       </div>
-      <div className="mt-4 h-48 animate-pulse rounded-3xl bg-page-soft" />
-      <div className="mt-4 h-40 animate-pulse rounded-3xl bg-sand" />
     </section>
   )
 }

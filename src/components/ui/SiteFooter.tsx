@@ -29,13 +29,16 @@ export function SiteFooter() {
   return (
     // `mt-auto` pins the footer to the bottom of a flex-column page whose
     // content is shorter than the screen; `pt-12` keeps the gap above it.
-    <footer className="mt-auto pt-12 text-center text-xs text-subtle">
+    <footer
+      data-focus-hide
+      className="mt-auto pt-12 text-center text-xs text-subtle"
+    >
       <div className="border-t border-line/80 pt-8">
         <section
           aria-labelledby="footer-about-heading"
           className="mx-auto max-w-4xl"
         >
-          <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-coral-600">
+          <p className="text-xs font-semibold tracking-[0.16em] text-coral-600">
             A LITTLE MORE ABOUT JAMOZY
           </p>
           <h2

@@ -423,7 +423,8 @@ The core MVP is functionally complete: Learning Path, lessons, results,
 review, guest and authenticated persistence, settings, profile, and Admin BO
 are implemented. Player Stats ([[DEC-049]]), key-level jamo stats
 ([[DEC-050]]), and Weak Jamo practice with a per-jamo accuracy grid
-([[DEC-051]]) record data for every mode. Keyboard sound feedback is
+([[DEC-051]]) record data for every mode, and Profile shows streaks, period
+totals, records, and jamo and lesson rankings. Keyboard sound feedback is
 implemented with three persisted pack choices and Turquoise Tealio as the
 default ([[DEC-052]]). Light, Dark, and System themes apply across the app.
 See the [Progress Tracker](docs/PROGRESS.md) for the detailed current status.
@@ -438,8 +439,7 @@ the post-MVP roadmap.
 - Set up a Cloudflare Pages deployment pipeline and use Preview deployments
   for release checks.
 - Dedicated Lesson Result visual redesign
-- Profile UI for Player Stats (today/week/month, streaks, records, jamo
-  rankings) and session history
+- Session history UI
 - Learning Modes: VocabularyProgress, Topic/Keyboard Position practice, and
   Daily Quest
 - Per-step Jamo SVG rendering is enabled in Production through

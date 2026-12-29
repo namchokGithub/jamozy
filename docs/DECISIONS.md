@@ -69,6 +69,7 @@ Status values: `Accepted`, `Superseded by DEC-00X`, `Rejected`.
 | DEC-052 | Vite-bundled Web Audio buffers provide configurable keyboard sound packs                                                                                          | Accepted                                                                                               | 2026-10-10 |
 | DEC-053 | Canonical Rebirth cycle state, immutable operation records, and migration reconciliation                                                                          | Accepted                                                                                               | 2026-10-14 |
 | DEC-054 | Learning Path lesson refresh resume stays tab-local and restarts the session                                                                                      | Accepted                                                                                               | 2026-10-14 |
+| DEC-055 | Practice layout choices stay on the device                                                                                                                        | Accepted                                                                                               | 2026-12-29 |
 
 ## Superseded index (history only)
 
@@ -1565,3 +1566,24 @@ checkpoint-only persistence model and avoiding cross-tab ambiguity.
 consequence for Learning Path lesson selection only. It adds no Firebase,
 IndexedDB, or per-keystroke writes, does not resume after a browser session is
 closed, and does not interrupt an already-active typing session in another tab.
+
+---
+
+## DEC-055 — Practice layout choices stay on the device
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+**Decision:** Layout choices for the practice workspace are stored in
+`localStorage` under `jamozy-workspace`, not in `UserSettings`. They are
+whether the Home lesson list is open, whether the hand guide is shown, and
+whether Focus Mode is on. Missing or invalid values use the defaults.
+
+**Why:** The right layout depends on the screen in use, so a laptop and a
+large monitor should not overwrite each other. Keeping it out of
+`UserSettings` also adds no Firestore write, schema field, or
+Guest-to-account migration step.
+
+**Consequences:** A choice does not follow the learner to another device and
+is lost when browser data is cleared. Settings that change learning or sound
+stay in `UserSettings` ([[DEC-007]]).

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import CourseListPage from './CourseListPage'
@@ -24,6 +24,8 @@ function pageData(courses: Course[], dueReviewCount: number) {
       dueReviewCount,
       displayName: 'Guest',
       isAuthenticated: false,
+      userId: 'guest',
+      progression: { currentExp: 60, rebirthCount: 0 },
     }),
     settings: Promise.resolve(defaultSettings()),
   }
@@ -66,6 +68,9 @@ describe('CourseListPage', () => {
     expect(
       await screen.findByRole('heading', { name: /your learning path/i }),
     ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /^Level 2, 10 / }),
+    ).toHaveAttribute('href', '/profile')
     expect(screen.getByRole('link', { name: /course c1/i })).toHaveAttribute(
       'href',
       '/courses/c1',
@@ -184,5 +189,44 @@ describe('CourseListPage', () => {
 
     const link = await screen.findByRole('link', { name: 'Profile' })
     expect(link).toHaveAttribute('href', '/profile')
+  })
+
+  it('closes the sign-in modal when revalidation confirms authentication', async () => {
+    let isAuthenticated = false
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          Component: CourseListPage,
+          loader: async () => ({
+            page: Promise.resolve({
+              courses: [],
+              dueReviewCount: 0,
+              displayName: 'Learner',
+              userId: 'learner',
+              progression: { currentExp: 0, rebirthCount: 0 },
+              isAuthenticated,
+            }),
+            settings: Promise.resolve(defaultSettings()),
+          }),
+        },
+      ],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+
+    isAuthenticated = true
+    await act(async () => {
+      router.revalidate()
+    })
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Sign in' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 })

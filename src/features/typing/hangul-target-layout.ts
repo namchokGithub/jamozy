@@ -1,14 +1,9 @@
 /**
  * How big the Hangul target's syllable tiles are. Tiles have a real size
  * rather than a CSS scale, so a long target wraps where it is actually full.
- *
- * - `regular`: 104px everywhere.
- * - `compact`: 64px below `sm`, 104px from `sm` up (Lesson and Review).
- * - `homeLarge` / `homeMedium`: Home's larger tiles from `sm` up, picked by
- *   {@link homeTargetSize}; 64px below `sm`.
+ * {@link targetSizeFor} picks one size for a whole lesson.
  */
-export type HangulTargetSize =
-  'regular' | 'compact' | 'homeLarge' | 'homeMedium'
+export type HangulTargetSize = 'large' | 'medium' | 'small'
 
 interface TargetSizeClasses {
   /** Width and height of a syllable tile. */
@@ -23,42 +18,36 @@ interface TargetSizeClasses {
 
 export const HANGUL_TARGET_SIZES: Record<HangulTargetSize, TargetSizeClasses> =
   {
-    regular: {
-      tile: 'h-26 w-26',
-      padding: 'p-1.5',
-      space: 'h-26 w-8 pb-3',
-      gap: 'gap-2',
+    large: {
+      tile: 'h-16 w-16 sm:h-36 sm:w-36',
+      padding: 'p-1 sm:p-2',
+      space: 'h-16 w-5 pb-2 sm:h-36 sm:w-11 sm:pb-4',
+      gap: 'gap-1 sm:gap-2',
     },
-    compact: {
+    medium: {
       tile: 'h-16 w-16 sm:h-26 sm:w-26',
-      padding: 'p-1.5',
+      padding: 'p-1 sm:p-1.5',
       space: 'h-16 w-5 pb-2 sm:h-26 sm:w-8 sm:pb-3',
-      gap: 'gap-2',
+      gap: 'gap-1 sm:gap-2',
     },
-    // Matches Home's earlier 160% scale of a 104px tile, as real size.
-    homeLarge: {
-      tile: 'h-16 w-16 sm:h-[10.4rem] sm:w-[10.4rem]',
-      padding: 'p-1.5 sm:p-2.5',
-      space: 'h-16 w-5 pb-2 sm:h-[10.4rem] sm:w-[3.2rem] sm:pb-5',
-      gap: 'gap-2 sm:gap-3',
-    },
-    homeMedium: {
-      tile: 'h-16 w-16 sm:h-30 sm:w-30',
-      padding: 'p-1.5 sm:p-2',
-      space: 'h-16 w-5 pb-2 sm:h-30 sm:w-10 sm:pb-4',
-      gap: 'gap-2',
+    small: {
+      tile: 'h-12 w-12 sm:h-18 sm:w-18',
+      padding: 'p-0.5 sm:p-1',
+      space: 'h-12 w-4 pb-1.5 sm:h-18 sm:w-6 sm:pb-2',
+      gap: 'gap-1 sm:gap-1.5',
     },
   }
 
 /**
- * Home shows short targets large and steps down for longer ones, so a
- * sentence still fits the card. Spaces count, since each takes a step.
+ * One size for every target of a lesson, set by the longest, so the glyphs
+ * and the keyboard below do not jump between exercises. Spaces count, since
+ * each takes a step.
  */
-export function homeTargetSize(targetText: string): HangulTargetSize {
-  const length = Array.from(targetText).length
-  if (length <= 5) return 'homeLarge'
-  if (length <= 8) return 'homeMedium'
-  return 'compact'
+export function targetSizeFor(targets: string[]): HangulTargetSize {
+  const longest = Math.max(0, ...targets.map((text) => Array.from(text).length))
+  if (longest <= 5) return 'large'
+  if (longest <= 8) return 'medium'
+  return 'small'
 }
 
 export type TargetSegment<T> =

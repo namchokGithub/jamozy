@@ -4,6 +4,7 @@ import { keyboardSoundPlayer } from '../../infrastructure/audio/keyboard-sound-p
 import { keyboardSoundAssets } from './keyboard-sound-assets'
 import { pressSoundFor, releaseSoundFor } from './keyboard-sound-map'
 import { isKoreanJamoKey } from '../../domain/korean/keymap'
+import { isKeyForOtherControl } from './typing-key-target'
 
 const soundOnlyKeyCodes = new Set([
   'Tab',
@@ -31,7 +32,8 @@ export function useKeyboardSound(
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
-        (!isKoreanJamoKey(event.code) && !soundOnlyKeyCodes.has(event.code))
+        (!isKoreanJamoKey(event.code) && !soundOnlyKeyCodes.has(event.code)) ||
+        isKeyForOtherControl(event)
       )
         return
       pressed.add(event.code)

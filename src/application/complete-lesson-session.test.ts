@@ -273,7 +273,7 @@ describe('completeLessonSession', () => {
     await deps.userProfileRepo.saveUserProfile('user1', {
       ...profile,
       progression: undefined,
-      sessionAggregate: { ...emptySessionAggregate(), exp: 630 },
+      sessionAggregate: { ...emptySessionAggregate(), exp: 610 },
     })
     const result = {
       accuracy: 100,
@@ -297,7 +297,7 @@ describe('completeLessonSession', () => {
     await deps.userProfileRepo.saveUserProfile('user1', {
       ...profile,
       progression: undefined,
-      sessionAggregate: { ...emptySessionAggregate(), exp: 645 },
+      sessionAggregate: { ...emptySessionAggregate(), exp: 625 },
     })
     const retry = await completeLessonSession(
       deps,
@@ -307,8 +307,18 @@ describe('completeLessonSession', () => {
       'level-check',
     )
 
-    expect(first.level).toBe(5)
-    expect(retry.level).toBe(5)
+    const later = await completeLessonSession(
+      deps,
+      'user1',
+      'l1',
+      result,
+      'next-session',
+    )
+
+    // Level 5 starts at 616 EXP, so only the first submission crosses it.
+    expect(first).toMatchObject({ level: 5, leveledUp: true })
+    expect(retry).toMatchObject({ level: 5, leveledUp: true })
+    expect(later).toMatchObject({ level: 5, leveledUp: false })
   })
 
   it('awards practice EXP for an intentional replay of a completed lesson', async () => {

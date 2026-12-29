@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { LearningSession } from './learning-session'
 import {
+  addPeriodStats,
   applySessionStats,
   emptyPeriodStats,
   localDateIn,
   periodStatsFrom,
   sessionStatsFrom,
+  type PeriodStats,
 } from './player-stats'
 
 const at = (iso: string) => new Date(iso)
@@ -126,6 +128,26 @@ describe('periodStatsFrom', () => {
 
   it('prefers learningSeconds over durationSeconds', () => {
     expect(periodStatsFrom(session({ learningSeconds: 40 })).learningSeconds).toBe(40)
+  })
+})
+
+describe('addPeriodStats', () => {
+  it('sums every field', () => {
+    const a = { ...emptyPeriodStats(), expEarned: 10, typingSeconds: 5 }
+    const b = { ...emptyPeriodStats(), expEarned: 3, lessonsCompleted: 1 }
+    expect(addPeriodStats(a, b)).toEqual({
+      ...emptyPeriodStats(),
+      expEarned: 13,
+      typingSeconds: 5,
+      lessonsCompleted: 1,
+    })
+  })
+
+  it('reads fields missing from a stored doc on either side as 0', () => {
+    const stored = { expEarned: 7 } as PeriodStats
+    const expected = { ...emptyPeriodStats(), expEarned: 7 }
+    expect(addPeriodStats(emptyPeriodStats(), stored)).toEqual(expected)
+    expect(addPeriodStats(stored, emptyPeriodStats())).toEqual(expected)
   })
 })
 

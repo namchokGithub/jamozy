@@ -273,3 +273,30 @@ test('the same target in the next exercise keeps SVG without blank tiles', async
   expect(container.querySelectorAll('svg')).toHaveLength(1)
   expect(loadJamoSvgGlyphs).toHaveBeenCalledTimes(1)
 })
+
+test('marks a wrong key on the syllable being typed until the next one', () => {
+  vi.mocked(peekJamoSvgGlyphs).mockReturnValue(
+    loaded({ 가: glyph('ㄱ', 'ㅏ'), 나: glyph('ㄴ', 'ㅏ') }),
+  )
+  let session = startTypingSession('가나')
+  const { container, rerender } = render(<HangulTarget session={session} />)
+  const type = (code: string) => {
+    session = pressKey(session, code, false)
+    rerender(<HangulTarget session={session} />)
+  }
+  const mark = () =>
+    container.querySelector('[data-current]')?.getAttribute('data-miss') ?? null
+
+  expect(container.querySelectorAll('[data-current]')).toHaveLength(1)
+  expect(mark()).toBeNull()
+  type('KeyQ')
+  const first = mark()
+  expect(first).not.toBeNull()
+  // A repeated mistake changes the mark, which restarts its animation.
+  type('KeyQ')
+  expect(mark()).not.toBeNull()
+  expect(mark()).not.toBe(first)
+  type('KeyR')
+  type('KeyK')
+  expect(mark()).toBeNull()
+})

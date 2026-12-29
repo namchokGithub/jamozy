@@ -6,9 +6,11 @@ import type { UserProfileRepository } from '../domain/repositories/user-profile-
 import type { LessonType } from '../domain/models/lesson'
 import { deviceTimeZone, sessionStatsFrom } from '../domain/models/player-stats'
 import {
+  awardProgressionExp,
   defaultUserProfile,
   levelFromExp,
   progressionOf,
+  type CyclePosition,
 } from '../domain/models/user-profile'
 
 export interface HomeSessionDeps {
@@ -22,6 +24,8 @@ export interface HomeSessionOutcome {
   progress: Progress
   expGained: number
   level: number
+  // Where the learner stands after this session.
+  position: CyclePosition
 }
 
 export function accuracyOf(
@@ -56,7 +60,9 @@ export async function submitHomeSession(
     isReplay: boolean
   },
 ): Promise<HomeSessionOutcome> {
-  const profile = (await deps.userProfileRepo.getUserProfile(userId)) ?? defaultUserProfile(userId, input.now)
+  const profile =
+    (await deps.userProfileRepo.getUserProfile(userId)) ??
+    defaultUserProfile(userId, input.now)
   const session: LearningSession = {
     id: input.sessionId,
     context: { mode: 'home', lessonId: input.lessonId },
@@ -67,26 +73,36 @@ export async function submitHomeSession(
     acceptedKeystrokes: input.totals.acceptedKeystrokes,
     rejectedKeystrokes: input.totals.rejectedKeystrokes,
     expGained: input.expGained,
-    ...sessionStatsFrom(input.totals.exercises ?? [], input.lessonType, profile.timezone ?? deviceTimeZone(), input.now),
-    learningSeconds: (input.totals.exercises ?? []).reduce((sum, exercise) => sum + exercise.elapsedSeconds, 0),
+    ...sessionStatsFrom(
+      input.totals.exercises ?? [],
+      input.lessonType,
+      profile.timezone ?? deviceTimeZone(),
+      input.now,
+    ),
+    learningSeconds: (input.totals.exercises ?? []).reduce(
+      (sum, exercise) => sum + exercise.elapsedSeconds,
+      0,
+    ),
     isReplay: input.isReplay,
   }
   const submission = await deps.sessionSubmissionRepo.submit(userId, session, {
     progress: [input.progress],
     reviewItems: [],
-    ...(input.totals.jamoCounts && Object.keys(input.totals.jamoCounts).length > 0
+    ...(input.totals.jamoCounts &&
+    Object.keys(input.totals.jamoCounts).length > 0
       ? { jamoCounts: input.totals.jamoCounts }
       : {}),
   })
+  const before = progressionOf(profile)
+  // A duplicate's EXP is already in the profile's progression.
+  const { currentExp, rebirthCount } = submission.wasDuplicate
+    ? before
+    : awardProgressionExp(before, submission.session.expGained)
   return {
     progress: submission.effects.progress[0] ?? input.progress,
     expGained: submission.session.expGained,
-    // A duplicate's EXP is already in the profile's session aggregate.
-    level: levelFromExp(
-      progressionOf(profile).currentExp +
-        (submission.wasDuplicate ? 0 : submission.session.expGained),
-      progressionOf(profile).rebirthCount,
-    ),
+    level: levelFromExp(currentExp, rebirthCount),
+    position: { currentExp, rebirthCount },
   }
 }
 

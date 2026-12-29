@@ -6,12 +6,16 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HomePlayerData } from '../../application/get-home-player'
 import type { HomeContent } from '../../domain/models/home-content'
 import type { Progress } from '../../domain/models/progress'
 import { SnackbarProvider } from '../../components/ui/SnackbarProvider'
 import HomePlayer from './HomePlayer'
+import {
+  updateWorkspacePreferences,
+  WORKSPACE_DEFAULTS,
+} from '../typing/workspace-preferences'
 import { useHomePlayerStore } from './home-player-store'
 import { HomeServicesProvider, type HomeServices } from './home-services'
 
@@ -135,7 +139,10 @@ const lessonCard = (lessonTitle: string) =>
   screen.getByRole('button', { name: new RegExp(lessonTitle) })
 
 describe('HomePlayer', () => {
+  afterEach(() => vi.unstubAllGlobals())
   beforeEach(() => {
+    updateWorkspacePreferences(WORKSPACE_DEFAULTS)
+    localStorage.clear()
     playSound.mockClear()
     useHomePlayerStore.setState({
       session: null,
@@ -159,6 +166,72 @@ describe('HomePlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'r' }))
 
     expect(playSound).toHaveBeenCalledWith('press/GENERIC_R2')
+  })
+
+  it('leaves letters typed into another field on the page alone', () => {
+    setup()
+    const field = document.body.appendChild(document.createElement('input'))
+    // fireEvent returns false when a handler blocked the browser's default.
+    expect(fireEvent.keyDown(field, { code: 'KeyR' })).toBe(true)
+    const typing = useHomePlayerStore.getState().session?.currentSession
+    expect(typing).toMatchObject({ keyIndex: 0, mistakes: [] })
+    field.remove()
+  })
+
+  it('opens a unit and plays the lesson chosen from it', () => {
+    setup()
+    const unit = screen.getByRole('button', { name: /^More/ })
+    expect(unit).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(unit)
+    expect(unit).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.click(lessonCard('Third'))
+
+    expect(useHomePlayerStore.getState().lesson?.id).toBe('l3')
+    expect(lessonCard('Third')).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('hides and shows the lesson list without restarting the session', () => {
+    setup()
+    const session = useHomePlayerStore.getState().session
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide lesson list' }))
+    expect(screen.queryByRole('button', { name: /First/ })).toBeNull()
+    const show = screen.getByRole('button', { name: 'Show lesson list' })
+    expect(show).toHaveFocus()
+    fireEvent.click(show)
+
+    expect(lessonCard('First')).toBeInTheDocument()
+    expect(useHomePlayerStore.getState().session).toBe(session)
+  })
+
+  it('hides the lesson list in Focus Mode without restarting the session', () => {
+    setup()
+    const session = useHomePlayerStore.getState().session
+    fireEvent.click(screen.getByRole('button', { name: 'Enter focus mode' }))
+    expect(screen.queryByRole('button', { name: /First/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /lesson list/ })).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
+
+    expect(lessonCard('First')).toBeInTheDocument()
+    expect(useHomePlayerStore.getState().session).toBe(session)
+  })
+
+  it('chooses lessons from a sheet on small screens', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: /Basics · First/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Choose a lesson' })
+
+    fireEvent.click(within(sheet).getByRole('button', { name: /Second/ }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(useHomePlayerStore.getState().lesson?.id).toBe('l2')
   })
 
   it('opens the resume lesson and saves it as the resume point', async () => {
@@ -321,7 +394,7 @@ describe('HomePlayer', () => {
     )
 
     expect(
-      screen.getByText('Pick a lesson above to start.'),
+      screen.getByText('New lessons are on their way.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })

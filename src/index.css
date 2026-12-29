@@ -10,8 +10,14 @@
  * `static` keeps every variable on :root so inline styles can use them.
  */
 @theme static {
+  /* Loaded in the background by main.tsx; the system font shows until then. */
+  --font-sans:
+    'Noto Sans KR', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+
   /* Surfaces */
   --color-page: #fffaf1;
+  --color-page-soft: #fbf6ee;
   --color-cream-soft: #fffaf6;
   --color-card: #fffdf9;
   --color-sand: #f7f2ec;
@@ -28,8 +34,8 @@
   --color-ink: #253247;
   --color-ink-soft: #39465b;
   --color-ink-muted: #596579;
-  --color-muted: #667085;
-  --color-subtle: #7c8795;
+  --color-muted: #5f6a7e;
+  --color-subtle: #646f80;
   --color-faint: #98a2b3;
   --color-ghost: #e4e2df;
 
@@ -40,7 +46,7 @@
   --color-lavender-300: #d9d1ed;
   --color-lavender-400: #c8b9e7;
   --color-lavender-500: #9d8bc8;
-  --color-lavender-600: #7863a8;
+  --color-lavender-600: #6f5a9e;
   --color-lavender-700: #5c4b88;
 
   /* Mint */
@@ -90,27 +96,29 @@
   --color-primary-hover: #8d4c43;
   --color-on-primary: #ffffff;
   --color-hand: #dce4f1;
-  --color-glyph-correct: #20b981;
-  --color-glyph-current: #c84f82;
-  --color-glyph-pending: #c7c3bc;
+  --color-glyph-correct: #2f7a62;
+  --color-glyph-current: #b83c71;
+  --color-glyph-pending: #8a8378;
+  --color-glyph-wrong: #a3403a;
+  --color-key-label: #6b6259;
 }
 
 /* Warm shadows; dark theme swaps them for neutral ones. */
 :root {
-  --shadow-panel: 0 20px 55px -35px rgba(87, 65, 45, 0.45);
   --shadow-card: 0 14px 35px -28px rgba(54, 41, 31, 0.7);
   --shadow-soft: 0 0 24px -16px rgba(87, 65, 45, 0.35);
   --shadow-popover: 0 18px 40px -24px rgba(54, 41, 31, 0.5);
+  --shadow-key: 0 3px 5px -2px rgba(87, 65, 45, 0.35);
 }
 
-@utility shadow-panel {
-  box-shadow: var(--shadow-panel);
-}
 @utility shadow-card {
   box-shadow: var(--shadow-card);
 }
 @utility shadow-soft {
   box-shadow: var(--shadow-soft);
+}
+@utility shadow-key {
+  box-shadow: var(--shadow-key);
 }
 @utility shadow-popover {
   box-shadow: var(--shadow-popover);
@@ -124,6 +132,7 @@
   color-scheme: dark;
 
   --color-page: #171a1f;
+  --color-page-soft: #1c2026;
   --color-cream-soft: #1c2026;
   --color-card: #20242b;
   --color-sand: #262b33;
@@ -138,8 +147,8 @@
   --color-ink: #f3f5f7;
   --color-ink-soft: #d8dee7;
   --color-ink-muted: #b5beca;
-  --color-muted: #9aa4b2;
-  --color-subtle: #7f8997;
+  --color-muted: #a5aebb;
+  --color-subtle: #9aa4b2;
   --color-faint: #697382;
   --color-ghost: #343941;
 
@@ -194,10 +203,128 @@
   --color-hand: #3a4352;
   --color-glyph-correct: #74bda4;
   --color-glyph-current: #e19ab7;
-  --color-glyph-pending: #4a515c;
+  --color-glyph-pending: #7a8492;
+  --color-glyph-wrong: #e7857e;
+  --color-key-label: #a3adba;
 
-  --shadow-panel: 0 20px 55px -35px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 14px 35px -28px rgba(0, 0, 0, 0.8);
   --shadow-soft: 0 0 24px -16px rgba(0, 0, 0, 0.6);
   --shadow-popover: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+  --shadow-key: 0 3px 5px -2px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * Typing feedback. It moves only `transform` and `opacity`, apart from the
+ * short wrong-key color, and runs in CSS so it never waits on a render.
+ */
+.keycap {
+  --keycap-travel: 2px;
+}
+.keycap-pressed,
+.keycap:enabled:active {
+  transform: translateY(var(--keycap-travel));
+}
+.key-pulse {
+  animation: key-pulse 1.6s ease-in-out infinite;
+}
+[data-miss='a'] {
+  animation: miss-nudge-a 220ms ease-out;
+}
+[data-miss='b'] {
+  animation: miss-nudge-b 220ms ease-out;
+}
+[data-miss='a'] .target-underline {
+  animation: miss-color-a 250ms ease-out;
+}
+[data-miss='b'] .target-underline {
+  animation: miss-color-b 250ms ease-out;
+}
+
+@keyframes key-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* Two equal copies: switching names restarts an animation. */
+@keyframes miss-nudge-a {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes miss-nudge-b {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes miss-color-a {
+  0%,
+  80% {
+    background-color: var(--color-glyph-wrong);
+  }
+}
+@keyframes miss-color-b {
+  0%,
+  80% {
+    background-color: var(--color-glyph-wrong);
+  }
+}
+
+/*
+ * Entrances. They only add motion to content that is already there and usable,
+ * so nothing waits for them. The header stays still between learner pages; a
+ * dialog among the page content has its own entrance.
+ */
+[data-app-header] ~ *:not([data-dialog]),
+.enter {
+  animation: enter 200ms ease-out;
+}
+.fade-in {
+  animation: fade-in 200ms ease-out;
+}
+.pop {
+  animation: pop 450ms ease-out;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+/* Colors still change; movement and pulsing stop. */
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    --keycap-travel: 0px;
+  }
+  [data-app-header] ~ *:not([data-dialog]),
+  .enter,
+  .fade-in,
+  .pop,
+  .animate-pulse,
+  .key-pulse,
+  [data-miss] {
+    animation: none;
+  }
+}
+
+/* Focus Mode hides page chrome without unmounting it (FocusModeButton). */
+:root[data-focus-mode] [data-focus-hide] {
+  display: none;
 }
