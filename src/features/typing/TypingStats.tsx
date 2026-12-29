@@ -9,7 +9,7 @@ import {
 import type { Combo } from './useCombo'
 
 const badgeClass =
-  'rounded-lg border border-line bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-subtle'
+  'rounded-lg border border-line bg-card px-1.5 py-0.5 sm:px-2 text-xs font-semibold tabular-nums text-subtle'
 
 interface TypingStatsProps {
   startedAt: Date
@@ -41,14 +41,20 @@ export default function TypingStats({
   return (
     <div className={`flex flex-wrap justify-end gap-1.5 ${className}`}>
       <span className={badgeClass}>
-        WPM <strong className="ml-0.5 text-muted">{wpm}</strong>
+        WPM{' '}
+        <strong className="inline-block min-w-[3ch] text-right text-ink-muted">
+          {wpm}
+        </strong>
       </span>
       <span className={badgeClass}>
-        ACC <strong className="ml-0.5 text-muted">{accuracy}%</strong>
+        ACC{' '}
+        <strong className="inline-block min-w-[5ch] text-right text-ink-muted">
+          {accuracy}%
+        </strong>
       </span>
       {combo && <ComboBadge combo={combo} />}
       {position && (
-        <span className="rounded-lg border border-line bg-lavender-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-lavender-600">
+        <span className="rounded-lg border border-line bg-lavender-100 px-1.5 py-0.5 sm:px-2 text-xs font-semibold tabular-nums text-lavender-600">
           {position}
         </span>
       )}
@@ -62,7 +68,7 @@ function ComboBadge({ combo: { count, breaks } }: { combo: Combo }) {
     <motion.span
       animate={{ scale: [scale, scale * 1.12, scale] }}
       transition={{ duration: 0.24, ease: 'easeOut' }}
-      className={`relative inline-flex items-center gap-1 overflow-hidden rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums ${className}`}
+      className={`relative inline-flex items-center gap-1 overflow-hidden rounded-lg border px-1.5 py-0.5 sm:px-2 text-xs font-bold tabular-nums ${className}`}
     >
       {breaks > 0 && (
         <motion.span
@@ -75,7 +81,10 @@ function ComboBadge({ combo: { count, breaks } }: { combo: Combo }) {
         />
       )}
       <Sparkles aria-hidden="true" size={12} strokeWidth={2.25} />
-      <span className="relative">Combo x{count}</span>
+      <span className="relative">
+        Combo{' '}
+        <span className="inline-block min-w-[4ch] text-left">x{count}</span>
+      </span>
     </motion.span>
   )
 }

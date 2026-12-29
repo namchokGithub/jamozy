@@ -1,47 +1,15 @@
 import {
-  AnimatePresence,
-  motion,
-  useAnimationControls,
-  useReducedMotion,
-} from 'motion/react'
-import { useEffect } from 'react'
-import {
   isKoreanJamoKey,
   isTypingInputKey,
   KEY_TO_JAMO,
 } from '../../domain/korean/keymap'
 import type { KeyboardFeedback } from './keyboard-feedback'
+import { shiftCodeFor } from './shift-hand'
 
 export type KeyVisualState =
   'idle' | 'target' | 'active' | 'previous' | 'wrong' | 'dimmed'
 
 export type KeyFocusLevel = 'target' | 'nearby' | 'other'
-
-type FocusStyle = {
-  backgroundColor: string
-  borderColor: string
-  color: string
-  opacity?: number
-}
-
-const focusStyles: Record<KeyFocusLevel, FocusStyle> = {
-  target: {
-    backgroundColor: 'var(--color-mint-100)',
-    borderColor: 'var(--color-mint-400)',
-    color: 'var(--color-mint-900)',
-  },
-  nearby: {
-    backgroundColor: 'var(--color-card)',
-    borderColor: 'var(--color-mint-150)',
-    color: 'var(--color-ink-soft)',
-  },
-  other: {
-    backgroundColor: 'var(--color-sand)',
-    borderColor: 'var(--color-mint-150)',
-    color: 'var(--color-ink-soft)',
-    opacity: 0.9,
-  },
-}
 
 export type KeyboardKey = {
   code: string
@@ -105,85 +73,43 @@ function getVisualState(
   return 'idle'
 }
 
-function visualStateClass(state: KeyVisualState): string {
-  switch (state) {
-    case 'target':
-      return 'border-mint-400 bg-mint-100 text-mint-900 shadow-[0_3px_10px_-5px_rgba(35,109,86,0.45)]'
-    case 'active':
-      return 'border-sky-300 bg-sky-100 text-sky-700 shadow-[0_3px_10px_-5px_rgba(63,111,174,0.35)]'
-    case 'previous':
-      return 'border-lavender-300 bg-lavender-50 text-lavender-600'
-    case 'wrong':
-      return 'border-coral-300 bg-coral-100 text-coral-700 shadow-[0_3px_10px_-5px_rgba(169,74,61,0.35)]'
-    case 'dimmed':
-      return 'border-sand bg-sand text-muted'
-    case 'idle':
-      return 'border-mint-150 bg-sand text-ink-soft'
+/** Colors of a keycap: `face` is the top, `edge` the side under it. */
+interface KeycapLook {
+  face: string
+  edge: string
+}
+
+// The states a learner reacts to appear at once; only the return to rest
+// fades, so the next key is never late.
+const RESTING = 'transition-colors duration-150'
+const SHIFT_LOOK: KeycapLook = {
+  face: 'border-peach-300 bg-peach-100 text-peach-700',
+  edge: 'bg-peach-300',
+}
+const STATE_LOOKS: Partial<Record<KeyVisualState, KeycapLook>> = {
+  target: {
+    face: 'border-mint-600 bg-mint-200 text-mint-900',
+    edge: 'bg-mint-600',
+  },
+  active: {
+    face: 'border-sky-300 bg-sky-100 text-sky-700',
+    edge: 'bg-sky-300',
+  },
+  wrong: {
+    face: 'border-coral-400 bg-coral-100 text-coral-700',
+    edge: 'bg-coral-400',
+  },
+  previous: {
+    face: `border-lavender-300 bg-lavender-50 text-lavender-700 ${RESTING}`,
+    edge: 'bg-lavender-300',
+  },
+}
+
+function restingLook(isUtilityKey: boolean, focus: KeyFocusLevel): KeycapLook {
+  return {
+    face: `border-line ${isUtilityKey || focus === 'other' ? 'bg-sand' : 'bg-surface'} text-ink-soft ${RESTING}`,
+    edge: 'bg-line-strong',
   }
-}
-
-function CorrectKeyFeedback() {
-  return (
-    <motion.span
-      aria-hidden="true"
-      initial={{ boxShadow: '0 0 0px rgba(32, 185, 129, 0)' }}
-      animate={{
-        boxShadow: [
-          '0 0 0px rgba(32, 185, 129, 0)',
-          '0 0 16px rgba(32, 185, 129, 0.58)',
-          '0 0 6px rgba(32, 185, 129, 0)',
-        ],
-      }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.21, ease: 'easeOut', times: [0, 0.38, 1] }}
-      className="pointer-events-none absolute -inset-1 rounded-xl"
-    >
-      <CorrectSparkle x={-8} y={-10} delay={0} />
-      <CorrectSparkle x={12} y={-4} delay={0.025} />
-      <CorrectSparkle x={8} y={12} delay={0.05} />
-    </motion.span>
-  )
-}
-
-function CorrectSparkle({
-  x,
-  y,
-  delay,
-}: {
-  x: number
-  y: number
-  delay: number
-}) {
-  return (
-    <motion.span
-      initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-      animate={{ opacity: [0, 1, 0], scale: [0, 1, 0.5], x, y }}
-      transition={{ duration: 0.16, delay, ease: 'easeOut' }}
-      className="absolute right-0 top-0 text-xs text-peach-300"
-    >
-      ✦
-    </motion.span>
-  )
-}
-
-function WrongKeyFeedback() {
-  return (
-    <motion.span
-      aria-hidden="true"
-      initial={{ opacity: 0 }}
-      animate={{
-        opacity: [0, 0.42, 0],
-        backgroundColor: [
-          'var(--color-coral-100)',
-          'var(--color-coral-200)',
-          'var(--color-coral-100)',
-        ],
-      }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="pointer-events-none absolute inset-0 rounded-lg"
-    />
-  )
 }
 
 export default function VirtualKey({
@@ -204,51 +130,35 @@ export default function VirtualKey({
   const { code, label, wide } = keyboardKey
   const jamo = KEY_TO_JAMO[code]
   const isShiftKey = code === 'ShiftLeft' || code === 'ShiftRight'
-  const isJamoKey = isKoreanJamoKey(code)
   const isTypingKey = isTypingInputKey(code)
   const isSoundUtilityKey = ['Tab', 'CapsLock', 'Enter'].includes(code)
   const displayLabel = label ?? englishLabel(code)
   const hasHomeRowMarker = code === 'KeyF' || code === 'KeyJ'
-  const wrongAnimation = useAnimationControls()
-  const shouldReduceMotion = useReducedMotion()
   const canPress =
     canInteract && (isTypingKey || isShiftKey || isSoundUtilityKey)
   const visualState = getVisualState(
     code,
-    isJamoKey,
+    isKoreanJamoKey(code),
     nextKey,
     feedback,
     previousFeedback,
   )
-  const isActiveShift = isShiftKey && (nextKey?.shift || virtualShiftActive)
-  const isVirtualShiftSelected = isShiftKey && virtualShiftActive
-  const shouldPulseShift = isShiftKey && nextKey?.shift === true
-  const shouldPulseTarget = visualState === 'target' && !isShiftKey
-  const keyVisualClass = isActiveShift
-    ? 'border-peach-300 bg-peach-100 text-peach-700'
-    : visualStateClass(visualState)
-  const correctFeedbackId =
-    feedback?.outcome === 'correct' && feedback.code === code
-      ? feedback.id
+  // Shows the Shift of the other hand; either one is accepted.
+  const isNextShift =
+    nextKey?.shift === true && code === shiftCodeFor(nextKey.code)
+  const isSelectedShift = isShiftKey && virtualShiftActive
+  const { face, edge } =
+    isNextShift || isSelectedShift
+      ? SHIFT_LOOK
+      : (STATE_LOOKS[visualState] ??
+        restingLook(isShiftKey || isSoundUtilityKey, focusLevel))
+  // Alternates so that a repeated mistake restarts the CSS animation.
+  const miss =
+    visualState === 'wrong' && feedback
+      ? feedback.id % 2 === 1
+        ? 'a'
+        : 'b'
       : undefined
-  const wrongFeedbackId =
-    feedback?.outcome === 'wrong' && feedback.code === code
-      ? feedback.id
-      : undefined
-  const hasSemanticStyle =
-    isActiveShift ||
-    visualState === 'active' ||
-    visualState === 'wrong' ||
-    visualState === 'previous'
-  const isUtilityKey = [
-    'Tab',
-    'CapsLock',
-    'ShiftLeft',
-    'ShiftRight',
-    'Enter',
-    'Backspace',
-    'Space',
-  ].includes(code)
 
   // Like a phone keyboard, a held Shift shows each key's shifted jamo.
   const mobileJamo =
@@ -256,20 +166,7 @@ export default function VirtualKey({
       ? (jamo.shift ?? jamo.base)
       : jamo?.base
   const desktopOnly = mobileStyle ? 'hidden sm:inline' : ''
-  const keyShapeClass = mobileStyle
-    ? 'h-11 rounded-md px-0 sm:h-13 sm:rounded-lg sm:px-1'
-    : 'h-12 rounded-lg px-1 sm:h-13'
-
-  const focusStyle =
-    hasSemanticStyle || isUtilityKey ? undefined : focusStyles[focusLevel]
-
-  useEffect(() => {
-    if (wrongFeedbackId === undefined || shouldReduceMotion) return
-    void wrongAnimation.start({
-      x: [0, -3, 3, -2, 0],
-      transition: { duration: 0.22, ease: 'easeOut' },
-    })
-  }, [shouldReduceMotion, wrongAnimation, wrongFeedbackId])
+  const keyShapeClass = mobileStyle ? 'h-11 px-0 sm:h-12 sm:px-1' : 'h-12 px-1'
 
   const handleClick = () => {
     if (!canInteract) return
@@ -283,115 +180,71 @@ export default function VirtualKey({
   }
 
   return (
-    <motion.div
-      animate={
-        shouldPulseShift && !shouldReduceMotion && !isPressed
-          ? {
-              scale: [1, 1.04, 1],
-              boxShadow: [
-                '0 0 0px rgba(227, 173, 115, 0)',
-                '0 0 12px rgba(227, 173, 115, 0.45)',
-                '0 0 0px rgba(227, 173, 115, 0)',
-              ],
-            }
-          : shouldPulseTarget && !shouldReduceMotion && !isPressed
-            ? {
-                scale: [1, 1.04, 1],
-                boxShadow: [
-                  '0 3px 10px -5px rgba(35, 109, 86, 0.45)',
-                  '0 0 14px rgba(159, 216, 189, 0.55)',
-                  '0 3px 10px -5px rgba(35, 109, 86, 0.45)',
-                ],
-              }
-            : { scale: 1, boxShadow: 'none' }
-      }
-      transition={
-        shouldPulseShift && !shouldReduceMotion && !isPressed
-          ? { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }
-          : shouldPulseTarget && !shouldReduceMotion && !isPressed
-            ? { duration: 1.5, repeat: Infinity, ease: 'easeInOut' }
-            : { duration: 0.1 }
-      }
-      className={`relative ${keyWidth(wide)}`}
-    >
-      <motion.div animate={wrongAnimation} className="h-full w-full">
-        <motion.button
-          type="button"
-          data-state={visualState}
-          animate={
-            isPressed && !shouldReduceMotion
-              ? { scale: 0.96, y: 2 }
-              : { scale: 1, y: 0 }
-          }
-          whileTap={
-            canPress && !shouldReduceMotion ? { scale: 0.96, y: 2 } : undefined
-          }
-          transition={{
-            scale: { type: 'spring', stiffness: 600, damping: 30 },
-            y: { type: 'spring', stiffness: 600, damping: 30 },
-          }}
-          style={focusStyle}
-          className={`relative flex w-full flex-col items-center justify-center border text-sm transition-[background-color,border-color,color,box-shadow] duration-200 ${keyShapeClass} ${keyVisualClass} ${isVirtualShiftSelected ? 'ring-2 ring-inset ring-peach-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.65)]' : ''} ${canPress ? 'cursor-pointer touch-manipulation' : 'cursor-default'}`}
-          aria-label={displayLabel}
-          aria-pressed={isShiftKey ? virtualShiftActive : undefined}
-          disabled={!canPress}
-          onClick={handleClick}
-        >
-          {jamo ? (
-            <>
-              {jamo.shift && (
-                <span
-                  className={`absolute top-1 right-1 text-xs leading-none text-coral-700 ${desktopOnly}`}
-                >
-                  {jamo.shift}
-                </span>
-              )}
-              {mobileStyle && (
-                <span className="text-[25px] leading-5 sm:hidden">
-                  {mobileJamo}
-                </span>
-              )}
-              <span className={`text-base leading-4 ${desktopOnly}`}>
-                {jamo.base}
-              </span>
-              {showEnglishKeys && (
-                <span
-                  className={`mt-0.5 text-xs leading-3 text-key-label ${hasHomeRowMarker ? 'mb-1.5' : ''} ${desktopOnly}`}
-                >
-                  {englishLabel(code)}
-                </span>
-              )}
-              {hasHomeRowMarker && (
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-1 h-0.5 w-5 rounded-full bg-line-strong/50 sm:bottom-1.5 sm:h-px sm:w-4"
-                />
-              )}
-            </>
-          ) : (
-            <>
-              {mobileStyle && (
-                <span className="text-xs font-semibold text-muted sm:hidden">
-                  {MOBILE_UTILITY_LABELS[code] ?? displayLabel}
-                </span>
-              )}
+    <div className={`relative ${keyWidth(wide)}`} data-miss={miss}>
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-1 -bottom-[3px] rounded-[10px] shadow-key ${edge}`}
+      />
+      <button
+        type="button"
+        data-state={visualState}
+        data-next-shift={isNextShift || undefined}
+        className={`keycap relative flex w-full flex-col items-center justify-center rounded-[10px] border text-sm ${keyShapeClass} ${face} ${isPressed ? 'keycap-pressed' : ''} ${isSelectedShift ? 'ring-2 ring-inset ring-peach-300' : ''} ${canPress ? 'cursor-pointer touch-manipulation' : 'cursor-default'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500`}
+        aria-label={displayLabel}
+        aria-pressed={isShiftKey ? virtualShiftActive : undefined}
+        disabled={!canPress}
+        onClick={handleClick}
+      >
+        {jamo ? (
+          <>
+            {jamo.shift && (
               <span
-                className={`text-xs font-semibold text-key-label ${desktopOnly}`}
+                className={`absolute top-1 right-1.5 text-sm font-medium leading-none text-coral-700 ${desktopOnly}`}
               >
-                {displayLabel}
+                {jamo.shift}
               </span>
-            </>
-          )}
-          <AnimatePresence initial={false}>
-            {correctFeedbackId !== undefined && !shouldReduceMotion && (
-              <CorrectKeyFeedback key={correctFeedbackId} />
             )}
-            {wrongFeedbackId !== undefined && !shouldReduceMotion && (
-              <WrongKeyFeedback key={wrongFeedbackId} />
+            {mobileStyle && (
+              <span className="text-[25px] leading-6 sm:hidden">
+                {mobileJamo}
+              </span>
             )}
-          </AnimatePresence>
-        </motion.button>
-      </motion.div>
-    </motion.div>
+            <span className={`text-xl font-medium leading-5 ${desktopOnly}`}>
+              {jamo.base}
+            </span>
+            {showEnglishKeys && (
+              <span
+                className={`mt-0.5 text-xs leading-3 ${visualState === 'target' ? 'text-mint-900' : 'text-key-label'} ${desktopOnly}`}
+              >
+                {englishLabel(code)}
+              </span>
+            )}
+            {hasHomeRowMarker && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0.5 h-0.5 w-4 rounded-full bg-key-label"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {mobileStyle && (
+              <span className="text-xs font-semibold sm:hidden">
+                {MOBILE_UTILITY_LABELS[code] ?? displayLabel}
+              </span>
+            )}
+            <span className={`text-xs font-semibold ${desktopOnly}`}>
+              {displayLabel}
+            </span>
+          </>
+        )}
+        {(isNextShift || visualState === 'target') && !isPressed && (
+          <span
+            aria-hidden="true"
+            className={`key-pulse pointer-events-none absolute -inset-px rounded-[10px] ring-2 ${isNextShift ? 'ring-peach-300' : 'ring-mint-600'}`}
+          />
+        )}
+      </button>
+    </div>
   )
 }

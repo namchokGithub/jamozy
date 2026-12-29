@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 is implemented and uncommitted; it waits for the user's visual review. U5 and U6 are next.
+**Status:** Approved. U1 to U3 are committed. U4 is committed. U5 and U6 are implemented and uncommitted; they wait for the user's visual review. U7 is next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -23,6 +23,13 @@
 - The review reminder stays below the banner. It loads late, and above the banner it would push the page down.
 - `localStorage` holds only the lesson-list choice so far; U7 adds the other two.
 - The page still scrolls to reach the finger guide at 1280×720. The height target needs U5 to U7.
+
+**Changes from the plan while building U5 and U6:**
+
+- The stage reserves its height by laying out every word shape of the lesson unseen, instead of using a fixed height. Wrapping depends on the screen width, so a fixed height would be wrong on phones.
+- The incorrect state comes from the session's own mistakes, not the keyboard feedback, so it needs no extra state. It shows on the underline of the active syllable; the jamo keep their colors.
+- Lesson and Review use the same tile sizes as Home.
+- The finger guide also points to one Shift finger, so it matches the keyboard.
 
 ## 1. What the review found
 
@@ -184,20 +191,21 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U5: Typing stage (P0)
 
-- [ ] Pick tile size once per lesson from its longest target, not per exercise. Add a smaller size for targets over 8 characters.
-- [ ] Reserve the stage height for that size, and fixed slots for stats, steps, meaning, and romanization. Stats use tabular numbers and Combo never changes width.
-- [ ] Replace flashcard tiles with an open row: only the active syllable has a raised tile.
-- [ ] Apply the four character states. Pass the existing keyboard feedback to the target for the incorrect state.
-- [ ] Give the SVG and Canvas renderers the same tile look.
-- [ ] **Check:** the layout test covers 1, 5, 8, 9, and 24 characters; the keyboard's top edge stays in place across a whole mixed-length lesson.
+- [x] Pick tile size once per lesson from its longest target, not per exercise. Add a smaller size for targets over 8 characters.
+- [x] Reserve the stage height for that size, and fixed slots for stats, steps, meaning, and romanization. Stats use tabular numbers and Combo never changes width.
+- [x] Replace flashcard tiles with an open row: only the active syllable has a raised tile.
+- [x] Apply the four character states. Pass the existing keyboard feedback to the target for the incorrect state.
+- [x] Give the SVG and Canvas renderers the same tile look.
+- [x] **Check:** the layout test covers 1, 5, 8, 9, and 24 characters.
+- [ ] **Check in a browser:** the keyboard's top edge stays in place across a whole mixed-length lesson.
 
 ### U6: Keyboard (P1)
 
-- [ ] Keycaps get a flat top, a 3px lower edge, and one soft shadow, in a quiet tray.
-- [ ] The jamo becomes the main label at 18 to 20px, with a clear shifted jamo and English label. F and J keep their markers.
-- [ ] The next key uses the filled style. When Shift is needed, highlight only the opposite-hand Shift; either Shift is still accepted.
-- [ ] Remove the 200 ms color transition for new targets and the sparkles. Animate `transform` and `opacity` only.
-- [ ] **Check:** all `VirtualKeyboard` tests pass, plus one for the Shift highlight; key codes, rows, virtual Shift, sound, and touch behavior are unchanged.
+- [x] Keycaps get a flat top, a 3px lower edge, and one soft shadow, in a quiet tray.
+- [x] The jamo becomes the main label at 18 to 20px, with a clear shifted jamo and English label. F and J keep their markers.
+- [x] The next key uses the filled style. When Shift is needed, highlight only the opposite-hand Shift; either Shift is still accepted.
+- [x] Remove the 200 ms color transition for new targets and the sparkles. Animate `transform` and `opacity` only.
+- [x] **Check:** all `VirtualKeyboard` tests pass, plus one for the Shift highlight; key codes, rows, virtual Shift, sound, and touch behavior are unchanged.
 
 ### U7: Hand strip and Focus Mode (P1)
 

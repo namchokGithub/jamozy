@@ -9,7 +9,7 @@ import {
   reviewSessionBody,
   type CompletedTypingSession,
 } from './review-session-body'
-import HangulTarget from '../typing/HangulTarget'
+import StageTarget from '../typing/StageTarget'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import { Button } from '../../components/ui/Button'
 import type { UserSettings } from '../../domain/models/user-profile'
@@ -148,10 +148,10 @@ export default function ReviewTypingSession<Outcome extends object>({
         {progress.current} / {progress.total}
       </p>
 
-      <HangulTarget
+      <StageTarget
         session={session.currentSession}
-        className="mt-4 mb-8 scale-120 text-8xl font-bold sm:text-8xl"
-        size="compact"
+        className="mt-4"
+        lessonTargets={session.exercises.map(({ targetText }) => targetText)}
       />
 
       <TypingKeyboardPanel

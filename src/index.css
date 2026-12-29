@@ -99,6 +99,7 @@
   --color-glyph-correct: #2f7a62;
   --color-glyph-current: #b83c71;
   --color-glyph-pending: #8a8378;
+  --color-glyph-wrong: #a3403a;
   --color-key-label: #6b6259;
 }
 
@@ -107,6 +108,7 @@
   --shadow-card: 0 14px 35px -28px rgba(54, 41, 31, 0.7);
   --shadow-soft: 0 0 24px -16px rgba(87, 65, 45, 0.35);
   --shadow-popover: 0 18px 40px -24px rgba(54, 41, 31, 0.5);
+  --shadow-key: 0 3px 5px -2px rgba(87, 65, 45, 0.35);
 }
 
 @utility shadow-card {
@@ -114,6 +116,9 @@
 }
 @utility shadow-soft {
   box-shadow: var(--shadow-soft);
+}
+@utility shadow-key {
+  box-shadow: var(--shadow-key);
 }
 @utility shadow-popover {
   box-shadow: var(--shadow-popover);
@@ -199,9 +204,84 @@
   --color-glyph-correct: #74bda4;
   --color-glyph-current: #e19ab7;
   --color-glyph-pending: #7a8492;
+  --color-glyph-wrong: #e7857e;
   --color-key-label: #a3adba;
 
   --shadow-card: 0 14px 35px -28px rgba(0, 0, 0, 0.8);
   --shadow-soft: 0 0 24px -16px rgba(0, 0, 0, 0.6);
   --shadow-popover: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+  --shadow-key: 0 3px 5px -2px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * Typing feedback. It moves only `transform` and `opacity`, apart from the
+ * short wrong-key color, and runs in CSS so it never waits on a render.
+ */
+.keycap {
+  --keycap-travel: 2px;
+}
+.keycap-pressed,
+.keycap:enabled:active {
+  transform: translateY(var(--keycap-travel));
+}
+.key-pulse {
+  animation: key-pulse 1.6s ease-in-out infinite;
+}
+[data-miss='a'] {
+  animation: miss-nudge-a 220ms ease-out;
+}
+[data-miss='b'] {
+  animation: miss-nudge-b 220ms ease-out;
+}
+[data-miss='a'] .target-underline {
+  animation: miss-color-a 250ms ease-out;
+}
+[data-miss='b'] .target-underline {
+  animation: miss-color-b 250ms ease-out;
+}
+
+@keyframes key-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* Two equal copies: switching names restarts an animation. */
+@keyframes miss-nudge-a {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes miss-nudge-b {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes miss-color-a {
+  0%,
+  80% {
+    background-color: var(--color-glyph-wrong);
+  }
+}
+@keyframes miss-color-b {
+  0%,
+  80% {
+    background-color: var(--color-glyph-wrong);
+  }
+}
+
+/* Colors still change; movement and pulsing stop. */
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    --keycap-travel: 0px;
+  }
+  .key-pulse,
+  [data-miss] {
+    animation: none;
+  }
 }

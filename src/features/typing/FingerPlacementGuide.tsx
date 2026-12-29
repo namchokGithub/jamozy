@@ -1,6 +1,7 @@
 import { Info } from 'lucide-react'
 import { motion } from 'motion/react'
 import ExerciseHint from './ExerciseHint'
+import { shiftCodeFor } from './shift-hand'
 
 type Finger = 'Pinky' | 'Ring' | 'Middle' | 'Index' | 'Thumb'
 
@@ -86,7 +87,9 @@ function HandSilhouette({
   const activeFinger = activeFingerFor(side, nextKey)
   const fingerMotion = (finger: Finger) => {
     const isHighlighted =
-      finger === activeFinger || (nextKey?.shift === true && finger === 'Pinky')
+      finger === activeFinger ||
+      (nextKey?.shift === true &&
+        fingerCodes[side][finger].includes(shiftCodeFor(nextKey.code)))
     const isPressed = fingerCodes[side][finger].some((code) =>
       pressedCodes.has(code),
     )

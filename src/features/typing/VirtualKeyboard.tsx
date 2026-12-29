@@ -145,10 +145,6 @@ function focusLevelsFor(
   }
   for (const code of VIRTUAL_KEY_CODES) levels.set(code, 'other')
   levels.set(nextKey.code, 'target')
-  if (nextKey.shift) {
-    levels.set('ShiftLeft', 'target')
-    levels.set('ShiftRight', 'target')
-  }
   for (const code of nearbyCodes(nextKey.code)) {
     if (levels.get(code) !== 'target') levels.set(code, 'nearby')
   }
@@ -184,13 +180,11 @@ export default function VirtualKeyboard({
 
   return (
     <div
-      className={`rounded-2xl shadow-soft select-none sm:p-5 ${mobileStyle ? 'mt-4 bg-sand px-1 py-2 sm:mt-6 sm:bg-page-soft' : 'mt-6 bg-page-soft p-4'}`}
+      className={`rounded-3xl shadow-soft select-none sm:p-3.5 sm:pb-4 ${mobileStyle ? 'mt-3 bg-page-soft px-1 py-2 pb-3' : 'mt-3 bg-page-soft p-4'}`}
       aria-label="Virtual Korean keyboard"
       style={{ opacity }}
     >
-      <div
-        className={`mx-auto max-w-5xl sm:space-y-3 ${mobileStyle ? 'space-y-1.5' : 'space-y-2'}`}
-      >
+      <div className="mx-auto max-w-5xl space-y-2">
         {KEYBOARD_ROWS.map((keys) => (
           <KeyboardRow
             key={keys[0].code}

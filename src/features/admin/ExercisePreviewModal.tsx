@@ -179,7 +179,7 @@ export function ExercisePreviewModal({
                       position,
                     }))}
                     isSpace={({ syllable }) => syllable === ' '}
-                    size="regular"
+                    size="medium"
                     renderTile={({ syllable, position }) => {
                       if (syllable === ' ')
                         return <span key={position} className="w-8" />
@@ -208,7 +208,7 @@ export function ExercisePreviewModal({
                 </div>
               ) : canvasReason ? (
                 <div className="mt-4 grid justify-items-center gap-3">
-                  <DecomposedHangulTarget session={session} size="compact" />
+                  <DecomposedHangulTarget session={session} size="medium" />
                   <p className="text-center text-xs text-[#667085]">
                     {canvasReason}
                   </p>

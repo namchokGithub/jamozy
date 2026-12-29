@@ -224,7 +224,9 @@ export default function OnePageLearningPlayer({
             }
             meaning={meaning}
             romanization={active.exercise.romanization}
-            targetClassName="mt-1 origin-center scale-120 text-4xl font-bold tracking-wide sm:text-5xl"
+            lessonTargets={active.lesson.exercises.map(
+              ({ targetText }) => targetText,
+            )}
           />
           <TypingKeyboardPanel
             nextKey={nextKey}

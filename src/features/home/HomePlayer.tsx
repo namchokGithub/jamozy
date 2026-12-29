@@ -12,7 +12,6 @@ import type { Progress } from '../../domain/models/progress'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import TypingStage from '../typing/TypingStage'
 import TypingStats from '../typing/TypingStats'
-import { homeTargetSize } from '../typing/hangul-target-layout'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import { useHomePlayerStore } from './home-player-store'
 import { useHomeServices } from './home-services'
@@ -349,8 +348,7 @@ export default function HomePlayer({
               }
               meaning={meaning}
               romanization={active.romanization}
-              targetClassName="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
-              targetSize={homeTargetSize(session.currentSession.targetText)}
+              lessonTargets={exercises.map(({ targetText }) => targetText)}
             />
             <TypingKeyboardPanel
               nextKey={nextKey}

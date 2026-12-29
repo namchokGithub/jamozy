@@ -36,17 +36,25 @@ const pairs: [text: string, surface: string, minimum: number][] = [
   ...['ink', 'ink-soft', 'ink-muted', 'muted', 'subtle', 'key-label'].flatMap(
     (text) => surfaces.map((on): [string, string, number] => [text, on, 4.5]),
   ),
-  ...['glyph-pending', 'glyph-current', 'glyph-correct'].flatMap((glyph) =>
-    [...surfaces, 'lavender-50'].map((on): [string, string, number] => [
-      glyph,
-      on,
-      3,
-    ]),
+  ...['glyph-pending', 'glyph-current', 'glyph-correct', 'glyph-wrong'].flatMap(
+    (glyph) =>
+      [...surfaces, 'lavender-50'].map((on): [string, string, number] => [
+        glyph,
+        on,
+        3,
+      ]),
   ),
   ['lavender-600', 'lavender-100', 4.5],
   ['lavender-600', 'page-soft', 4.5],
   ['coral-700', 'sand', 4.5],
   ['mint-900', 'mint-100', 4.5],
+  // Keycaps: label on face, then edge of the next key against the tray.
+  ['mint-900', 'mint-200', 4.5],
+  ['sky-700', 'sky-100', 4.5],
+  ['coral-700', 'coral-100', 4.5],
+  ['coral-700', 'surface', 4.5],
+  ['peach-700', 'peach-100', 4.5],
+  ['mint-600', 'page-soft', 3],
   ['peach-700', 'peach-50', 4.5],
   ['on-primary', 'primary', 4.5],
 ]

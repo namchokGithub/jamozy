@@ -7,7 +7,7 @@ import {
   getLessonResult,
   type LessonResult,
 } from '../../domain/korean/lesson-session'
-import HangulTarget from '../typing/HangulTarget'
+import StageTarget from '../typing/StageTarget'
 import { sessionKeystrokes } from '../typing/live-typing-stats'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import TypingStats from '../typing/TypingStats'
@@ -207,10 +207,10 @@ export default function LessonTypingSession({
         />
       </div>
 
-      <HangulTarget
+      <StageTarget
         session={session.currentSession}
-        className="mt-4 text-3xl"
-        size="compact"
+        className="mt-4"
+        lessonTargets={session.exercises.map(({ targetText }) => targetText)}
       />
       <TypingKeyboardPanel
         nextKey={nextKey}
