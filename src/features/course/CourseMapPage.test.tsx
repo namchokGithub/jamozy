@@ -133,6 +133,15 @@ describe('CourseMapPage', () => {
       'aria-expanded',
       'false',
     )
+    // Only the current lesson offers Continue, and both levels show progress.
+    expect(screen.getAllByText('Continue')).toHaveLength(1)
+    expect(
+      screen.getByRole('link', { name: /Lesson l2 ?Continue/ }),
+    ).toHaveAttribute('href', '/lessons/l2')
+    expect(screen.getByText('1 of 2 lessons')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Unit u1/ })).toHaveTextContent(
+      'Completed lessons: 1 / 1',
+    )
   })
 
   it('shows an empty-state message for a course with no units, without crashing', async () => {

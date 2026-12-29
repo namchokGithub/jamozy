@@ -13,6 +13,7 @@ import {
 import type { CourseListLoaderData } from './CourseListPage.loader'
 import type { Course } from '../../domain/models/course'
 import mascot from '../../assets/jamozy-mascot.png'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { AuthModal } from '../auth/AuthModal'
 import { Button } from '../../components/ui/Button'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
@@ -44,19 +45,7 @@ export default function CourseListPage() {
       </div>
 
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col">
-        <header className="flex items-center justify-between" data-focus-hide>
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
-          >
-            <img
-              src="/templates/jamozy-hanguk-180x180.png"
-              alt=""
-              className="h-11 w-11 object-contain"
-            />
-            <span className="text-xl font-bold tracking-tight">Jamozy</span>
-          </Link>
-
+        <AppHeader>
           {/* Account details come from Firestore; the rest of the page does
               not wait for them. */}
           <Suspense fallback={<AccountNavPlaceholder />}>
@@ -71,7 +60,7 @@ export default function CourseListPage() {
               )}
             </Await>
           </Suspense>
-        </header>
+        </AppHeader>
 
         {/* home.json and the device cache load almost at once, so the Home
             player needs no skeleton; only the Firestore fallback shows one. */}
@@ -406,7 +395,7 @@ function LearningPathSection({
               <li key={course.id}>
                 <Link
                   to={`/courses/${course.id}`}
-                  className="group flex h-full min-h-48 flex-col rounded-3xl border border-line bg-card/85 p-6 shadow-card transition duration-200 hover:-translate-y-1 hover:border-line-hover hover:shadow-[0_20px_35px_-24px_rgba(145,93,76,0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
+                  className="group flex h-full min-h-48 flex-col rounded-3xl bg-card p-6 shadow-card transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-coral-500"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lavender-200 text-lavender-600">

@@ -8,7 +8,7 @@ import type { SubmitReviewSessionOutcome } from '../../application/submit-review
 import { formatExerciseMeaning } from '../lesson/format-exercise-meaning'
 import { Button } from '../../components/ui/Button'
 import { PageHeading } from '../../components/ui/PageHeading'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
 
 export default function ReviewPage() {
@@ -21,7 +21,7 @@ export default function ReviewPage() {
   )
 
   const navigate = useNavigate()
-  const nav = <PageNav backTo="/" backLabel="Home" />
+  const nav = <AppHeader backTo="/" backLabel="Home" />
 
   if (outcome) {
     return (
@@ -76,16 +76,13 @@ export default function ReviewPage() {
         </p>
       ) : (
         <>
-          <ul className="mt-6 space-y-2">
+          <ul className="mt-6 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card">
             {previews.map(({ item, exercise }) => {
               const meaning =
                 exercise &&
                 formatExerciseMeaning(exercise, settings.meaningLanguage)
               return (
-                <li
-                  key={item.id}
-                  className="rounded-3xl border border-line bg-card/85 p-4 text-ink shadow-sm"
-                >
+                <li key={item.id} className="py-4 text-ink">
                   <div>{item.targetText}</div>
                   {settings.romanizationEnabled && exercise?.romanization && (
                     <div className="text-sm text-subtle">

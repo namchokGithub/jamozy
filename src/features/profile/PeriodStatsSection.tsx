@@ -135,7 +135,7 @@ export function PeriodStatsSection({
       <div
         role="tablist"
         aria-label="Stats period"
-        className="mt-4 grid grid-cols-5 rounded-2xl border border-line bg-sand p-1"
+        className="mt-4 grid grid-cols-5 rounded-2xl bg-sand p-1"
       >
         {tabs.map(({ key, label }, index) => (
           <button

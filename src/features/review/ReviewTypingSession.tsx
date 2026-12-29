@@ -140,24 +140,21 @@ export default function ReviewTypingSession<Outcome extends object>({
     session.currentSession.expectedKeys[session.currentSession.keyIndex]
 
   return (
-    <div
-      className="mt-5 rounded-3xl border border-line bg-card p-3 shadow-sm outline-none sm:p-5"
-      data-typing-area
-      tabIndex={-1}
-    >
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-coral-600">
-          {progress.current} / {progress.total}
-        </p>
-        <FocusModeButton />
+    <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
+      <div className="rounded-3xl bg-card p-3 shadow-card sm:p-4">
+        <div className="flex min-h-8 items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-coral-600">
+            {progress.current} / {progress.total}
+          </p>
+          <FocusModeButton />
+        </div>
+
+        <StageTarget
+          session={session.currentSession}
+          className="mt-2 pb-2"
+          lessonTargets={session.exercises.map(({ targetText }) => targetText)}
+        />
       </div>
-
-      <StageTarget
-        session={session.currentSession}
-        className="mt-4"
-        lessonTargets={session.exercises.map(({ targetText }) => targetText)}
-      />
-
       <TypingKeyboardPanel
         nextKey={nextKey}
         getExpectedKey={expectedKeyNow}

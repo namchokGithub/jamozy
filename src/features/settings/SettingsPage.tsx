@@ -6,7 +6,8 @@ import type { UserSettings } from '../../domain/models/user-profile'
 import type { SettingsActionData } from './SettingsPage.action'
 import { Button } from '../../components/ui/Button'
 import { Dropdown } from '../../components/ui/Dropdown'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
+import { PageHeading } from '../../components/ui/PageHeading'
 import { PageSurface } from '../../components/ui/PageSurface'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import { applyTheme } from './apply-theme'
@@ -67,17 +68,13 @@ export default function SettingsPage() {
 
   return (
     <PageSurface contentClassName="max-w-5xl">
-      <PageNav backTo="/" backLabel="Home" />
-      <header>
-        <p className="text-sm font-semibold text-coral-600">MAKE IT YOURS</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm leading-6 text-muted">
+      <AppHeader backTo="/" backLabel="Home" />
+      <PageHeading eyebrow="MAKE IT YOURS" title="Settings">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Choose a calm setup that helps you focus on your next character.
         </p>
-      </header>
-      <div className="mt-5 divide-y divide-line-soft rounded-3xl border border-line bg-card px-5 shadow-card sm:px-7">
+      </PageHeading>
+      <div className="mt-5 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card sm:px-7">
         <SettingsSection
           icon={<Volume2 aria-hidden="true" size={18} />}
           accent="coral"

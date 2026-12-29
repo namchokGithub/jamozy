@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 to U6 are committed. U7 is implemented and uncommitted; it waits for the user's visual review. U8 is next.
+**Status:** Approved. U1 to U3 are committed. U4 to U7 are committed. U8 is implemented and uncommitted; it waits for the user's visual review. U9 is next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -30,6 +30,11 @@
 - The incorrect state comes from the session's own mistakes, not the keyboard feedback, so it needs no extra state. It shows on the underline of the active syllable; the jamo keep their colors.
 - Lesson and Review use the same tile sizes as Home.
 - The finger guide also points to one Shift finger, so it matches the keyboard.
+
+**Changes from the plan while building U8:**
+
+- Learner pages stop using the bordered `Card`, which stays unchanged because Admin and `/dev/*` share it.
+- The auth modal needed no change; it already uses the shared modal, buttons, and field style.
 
 ## 1. What the review found
 
@@ -217,11 +222,11 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U8: Same system on the other learner pages (P1)
 
-- [ ] Create `src/components/ui/AppHeader.tsx` and use it on Home and in place of `PageNav`, keeping each page's back link.
-- [ ] Course Map: units as a connected path with completed/total and one "Continue" button on the current lesson. Locked lessons keep today's behavior.
-- [ ] Lesson and Review: same practice area. The preview and result lose nested cards.
-- [ ] Profile, Settings, and the auth modal: shared surfaces, radius, and type scale only.
-- [ ] **Check:** page tests pass; every route keeps one `h1` and visible focus.
+- [x] Create `src/components/ui/AppHeader.tsx` and use it on Home and in place of `PageNav`, keeping each page's back link.
+- [x] Course Map: units as a connected path with completed/total and one "Continue" button on the current lesson. Locked lessons keep today's behavior.
+- [x] Lesson and Review: same practice area. The preview and result lose nested cards.
+- [x] Profile, Settings, and the auth modal: shared surfaces, radius, and type scale only.
+- [x] **Check:** page tests pass; every route keeps one `h1` and visible focus.
 
 ### U9: Level and EXP in the header (P2, logic)
 

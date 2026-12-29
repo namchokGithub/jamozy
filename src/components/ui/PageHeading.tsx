@@ -3,23 +3,16 @@ import type { PropsWithChildren, ReactNode } from 'react'
 interface PageHeadingProps extends PropsWithChildren {
   eyebrow: string
   title: ReactNode
-  className?: string
 }
 
-// The rounded title card Home and the Course Map open with.
-export function PageHeading({
-  eyebrow,
-  title,
-  className = '',
-  children,
-}: PageHeadingProps) {
+/** The title of an inner page, set directly on the page background. */
+export function PageHeading({ eyebrow, title, children }: PageHeadingProps) {
   return (
-    <header
-      data-focus-hide
-      className={`rounded-3xl border border-line-soft bg-card px-6 py-8 shadow-card ${className}`}
-    >
+    <header data-focus-hide className="mt-6">
       <p className="text-sm font-semibold text-coral-600">{eyebrow}</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">
+        {title}
+      </h1>
       {children}
     </header>
   )

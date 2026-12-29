@@ -4,7 +4,7 @@ import { Award, BookOpen, Clock, Keyboard, Target } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { ProfileLoaderData } from './ProfilePage.loader'
 import { formatTypingTime } from './format-typing-time'
-import { PageNav } from '../../components/ui/PageNav'
+import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
@@ -253,8 +253,10 @@ export default function ProfilePage() {
 
   return (
     <PageSurface contentClassName="max-w-5xl">
-      <PageNav backTo="/" backLabel="Home" />
-      <section className={`${cardClass} relative overflow-hidden p-7`}>
+      <AppHeader backTo="/" backLabel="Home" />
+      <section
+        className={`${cardClass} relative mt-6 overflow-hidden p-6 sm:p-7`}
+      >
         <div
           className={`absolute right-5 top-5 flex h-20 w-20 items-center justify-center rounded-full border-4 sm:right-7 sm:top-7 sm:h-24 sm:w-24 ${rank.ringClass}`}
         >
@@ -291,7 +293,7 @@ export default function ProfilePage() {
           aria-label="EXP progress"
         />
         <dl className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-line-soft bg-sand/70 px-4 py-3">
+          <div className="rounded-2xl bg-sand px-4 py-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
               Rebirths
             </dt>
@@ -299,7 +301,7 @@ export default function ProfilePage() {
               {summary.rebirthCount ?? 0}
             </dd>
           </div>
-          <div className="rounded-2xl border border-line-soft bg-sand/70 px-4 py-3">
+          <div className="rounded-2xl bg-sand px-4 py-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
               Perk Points
             </dt>

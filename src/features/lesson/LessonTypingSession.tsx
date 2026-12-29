@@ -181,39 +181,37 @@ export default function LessonTypingSession({
   const currentExercise = lesson.exercises[session.currentIndex]
 
   return (
-    <div
-      className="mt-5 rounded-3xl border border-line bg-card p-3 shadow-sm outline-none sm:p-5"
-      data-typing-area
-      tabIndex={-1}
-    >
-      <div className="flex items-center justify-between gap-3">
-        {onExit ? (
-          <button
-            type="button"
-            onClick={onExit}
-            className="flex items-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
-          >
-            <X aria-hidden="true" size={13} />
-            Exit lesson
-          </button>
-        ) : (
-          <span />
-        )}
-        <TypingStats
-          className="flex-1"
-          startedAt={session.startedAt}
-          keystrokes={sessionKeystrokes(session)}
-          combo={combo}
-          position={`${progress.current} / ${progress.total}`}
-        />
-        <FocusModeButton />
-      </div>
+    <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
+      <div className="rounded-3xl bg-card p-3 shadow-card sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          {onExit ? (
+            <button
+              type="button"
+              onClick={onExit}
+              className="flex items-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+            >
+              <X aria-hidden="true" size={13} />
+              Exit lesson
+            </button>
+          ) : (
+            <span />
+          )}
+          <TypingStats
+            className="flex-1"
+            startedAt={session.startedAt}
+            keystrokes={sessionKeystrokes(session)}
+            combo={combo}
+            position={`${progress.current} / ${progress.total}`}
+          />
+          <FocusModeButton />
+        </div>
 
-      <StageTarget
-        session={session.currentSession}
-        className="mt-4"
-        lessonTargets={session.exercises.map(({ targetText }) => targetText)}
-      />
+        <StageTarget
+          session={session.currentSession}
+          className="mt-2 pb-2"
+          lessonTargets={session.exercises.map(({ targetText }) => targetText)}
+        />
+      </div>
       <TypingKeyboardPanel
         nextKey={nextKey}
         getExpectedKey={expectedKeyNow}

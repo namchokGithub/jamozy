@@ -1,6 +1,5 @@
 import type { LessonCompletion } from './LessonTypingSession'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { PageHeading } from '../../components/ui/PageHeading'
 
 interface LessonResultProps {
@@ -35,13 +34,13 @@ export default function LessonResult({
           +{outcome.expGained} EXP — now level {outcome.level}
         </p>
       </PageHeading>
-      <Card aria-label="Lesson results" className="mt-6" role="region">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section
+        aria-label="Lesson results"
+        className="mt-6 rounded-3xl bg-card p-5 shadow-card sm:p-6"
+      >
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
           {stats.map(({ label, value }) => (
-            <div
-              key={label}
-              className="flex flex-col-reverse rounded-2xl bg-page-soft px-4 py-3"
-            >
+            <div key={label} className="flex flex-col-reverse">
               <dt className="mt-1 text-xs font-semibold text-subtle">
                 {label}
               </dt>{' '}
@@ -52,12 +51,12 @@ export default function LessonResult({
           ))}
         </dl>
         {result.mistakes.length === 0 ? (
-          <p className="mt-4 text-sm font-semibold text-mint-700">
+          <p className="mt-5 text-sm font-semibold text-mint-700">
             No mistakes — nice work!
           </p>
         ) : (
           <>
-            <h2 className="mt-4 text-sm font-bold text-ink-soft">
+            <h2 className="mt-5 text-sm font-bold text-ink-soft">
               Words to review
             </h2>
             <ul className="mt-1 list-disc pl-5 text-sm text-ink-muted">
@@ -67,7 +66,7 @@ export default function LessonResult({
             </ul>
           </>
         )}
-      </Card>
+      </section>
       {outcome.unlockedNextLessonId && (
         <p className="mt-4 text-sm font-semibold text-peach-700">
           Next lesson unlocked.

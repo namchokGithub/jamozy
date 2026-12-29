@@ -7,7 +7,7 @@ export const accents = {
 
 export type Accent = keyof typeof accents
 
-export const cardClass = 'rounded-3xl border border-line bg-card shadow-card'
+export const cardClass = 'rounded-3xl bg-card shadow-card'
 
 export const pillLinkClass =
   'inline-flex min-h-11 items-center gap-1 justify-center rounded-full border border-line bg-surface/90 px-4 text-sm font-semibold text-ink-soft transition-colors hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500'
