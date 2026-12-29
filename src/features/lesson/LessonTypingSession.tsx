@@ -7,8 +7,7 @@ import {
   getLessonResult,
   type LessonResult,
 } from '../../domain/korean/lesson-session'
-import FocusModeButton from '../typing/FocusModeButton'
-import StageTarget from '../typing/StageTarget'
+import PracticeWorkspace from '../typing/PracticeWorkspace'
 import { sessionKeystrokes } from '../typing/live-typing-stats'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import TypingStats from '../typing/TypingStats'
@@ -179,39 +178,36 @@ export default function LessonTypingSession({
   const nextKey =
     session.currentSession.expectedKeys[session.currentSession.keyIndex]
   const currentExercise = lesson.exercises[session.currentIndex]
+  const hasHints = lesson.exercises.some(({ hint }) => hint?.trim())
 
   return (
-    <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
-      <div className="rounded-3xl bg-card p-3 shadow-card sm:p-4">
-        <div className="flex items-center justify-between gap-3">
-          {onExit ? (
-            <button
-              type="button"
-              onClick={onExit}
-              className="flex items-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
-            >
-              <X aria-hidden="true" size={13} />
-              Exit lesson
-            </button>
-          ) : (
-            <span />
-          )}
-          <TypingStats
-            className="flex-1"
-            startedAt={session.startedAt}
-            keystrokes={sessionKeystrokes(session)}
-            combo={combo}
-            position={`${progress.current} / ${progress.total}`}
-          />
-          <FocusModeButton />
-        </div>
-
-        <StageTarget
-          session={session.currentSession}
-          className="mt-2 pb-2"
-          lessonTargets={session.exercises.map(({ targetText }) => targetText)}
+    <PracticeWorkspace
+      className="mt-4"
+      leading={
+        onExit && (
+          <button
+            type="button"
+            onClick={onExit}
+            className="flex items-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+          >
+            <X aria-hidden="true" size={13} />
+            Exit lesson
+          </button>
+        )
+      }
+      stats={
+        <TypingStats
+          className="flex-1"
+          startedAt={session.startedAt}
+          keystrokes={sessionKeystrokes(session)}
+          combo={combo}
+          position={`${progress.current} / ${progress.total}`}
         />
-      </div>
+      }
+      session={session.currentSession}
+      lessonTargets={session.exercises.map(({ targetText }) => targetText)}
+      hint={hasHints ? (currentExercise?.hint ?? null) : undefined}
+    >
       <TypingKeyboardPanel
         nextKey={nextKey}
         getExpectedKey={expectedKeyNow}
@@ -219,9 +215,7 @@ export default function LessonTypingSession({
         sound={keyboardSettings}
         showKeyboard={keyboardSettings.showKeyboard}
         showEnglishKeys={keyboardSettings.showEnglishKeys}
-        exerciseId={currentExercise?.id}
-        hint={currentExercise?.hint}
       />
-    </div>
+    </PracticeWorkspace>
   )
 }

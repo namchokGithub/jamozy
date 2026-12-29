@@ -1,21 +1,12 @@
 import { useId } from 'react'
 import { Lightbulb } from 'lucide-react'
 
-export default function ExerciseHint({
-  hint,
-  compact = false,
-}: {
-  hint: string | null
-  /** Just the button, for a row of controls at the right edge. */
-  compact?: boolean
-}) {
+export default function ExerciseHint({ hint }: { hint: string | null }) {
   const tooltipId = useId()
   if (!hint?.trim()) return null
 
   return (
-    <div
-      className={`group relative flex justify-center ${compact ? '' : 'mt-3'}`}
-    >
+    <div className="group relative">
       <button
         type="button"
         aria-label="Show exercise hint"
@@ -28,7 +19,7 @@ export default function ExerciseHint({
       <div
         id={tooltipId}
         role="tooltip"
-        className={`pointer-events-none absolute bottom-full z-10 mb-2 ${compact ? 'right-0' : ''} w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-peach-100 bg-page-soft px-4 py-3 text-center text-sm leading-6 whitespace-pre-wrap text-peach-700 opacity-0 shadow-popover transition group-hover:opacity-100 group-focus-within:opacity-100`}
+        className="pointer-events-none absolute top-full right-0 z-10 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-peach-100 bg-page-soft px-4 py-3 text-center text-sm leading-6 whitespace-pre-wrap text-peach-700 opacity-0 shadow-popover transition group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {hint.trim()}
       </div>

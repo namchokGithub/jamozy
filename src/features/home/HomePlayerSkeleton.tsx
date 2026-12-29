@@ -1,5 +1,5 @@
 // Placeholder for the Learning Path player, the only Home player that waits
-// on Firestore. Blocks follow its layout: title, course tabs, stage, keyboard.
+// on Firestore. Blocks follow its layout: title, course tabs, workspace.
 export default function HomePlayerSkeleton() {
   return (
     <section
@@ -12,8 +12,11 @@ export default function HomePlayerSkeleton() {
         <div className="h-9 w-28 animate-pulse rounded-full bg-lavender-100" />
         <div className="h-9 w-28 animate-pulse rounded-full bg-lavender-100" />
       </div>
-      <div className="mt-4 h-64 animate-pulse rounded-3xl bg-card" />
-      <div className="mt-4 h-72 animate-pulse rounded-3xl bg-sand" />
+      <div className="mx-auto mt-4 max-w-5xl space-y-2 rounded-3xl bg-card p-3 shadow-card">
+        <div className="h-11" />
+        <div className="h-58 animate-pulse rounded-2xl bg-page-soft" />
+        <div className="h-60 animate-pulse rounded-2xl bg-page-soft" />
+      </div>
     </section>
   )
 }

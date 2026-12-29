@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react'
 import { Hand, Info, X } from 'lucide-react'
-import ExerciseHint from './ExerciseHint'
 import { shiftCodeFor } from './shift-hand'
 import {
   updateWorkspacePreferences,
@@ -66,8 +65,6 @@ const FINGERS: Finger[] = ['Pinky', 'Ring', 'Middle', 'Index', 'Thumb']
 interface FingerPlacementGuideProps {
   nextKey?: { code: string; shift: boolean }
   pressedCodes: ReadonlySet<string>
-  hint?: string | null
-  exerciseId?: string
 }
 
 function activeFingerFor(
@@ -79,22 +76,17 @@ function activeFingerFor(
   )
 }
 
-/** The next finger in words, such as "Left index + right pinky on Shift". */
-function nextFingerText(nextKey: FingerPlacementGuideProps['nextKey']) {
-  const sides = ['left', 'right'] as const
-  const nameFor = (code: string) => {
-    for (const side of sides) {
-      const finger = activeFingerFor(side, { code, shift: false })
-      if (finger) return `${side} ${finger.toLowerCase()}`
-    }
-    return null
-  }
-  const finger = nextKey && nameFor(nextKey.code)
-  if (!finger) return 'Ready'
-  const shift = nextKey.shift
-    ? ` + ${nameFor(shiftCodeFor(nextKey.code))} on Shift`
-    : ''
-  return finger[0].toUpperCase() + finger.slice(1) + shift
+/** What one hand does next, such as "Index", "Pinky on Shift", or "Ready". */
+function handTask(
+  side: 'left' | 'right',
+  nextKey: FingerPlacementGuideProps['nextKey'],
+) {
+  const finger = activeFingerFor(side, nextKey)
+  if (finger) return finger
+  const shiftFinger =
+    nextKey?.shift &&
+    activeFingerFor(side, { code: shiftCodeFor(nextKey.code), shift: false })
+  return shiftFinger ? `${shiftFinger} on Shift` : 'Ready'
 }
 
 const FINGER_PATHS: [Finger, string][] = [
@@ -187,7 +179,7 @@ function FingerChart() {
       <div
         id={id}
         data-open-popover={open || undefined}
-        className={`pointer-events-none absolute right-0 bottom-full z-10 mb-2 grid w-[min(30rem,calc(100vw-1.5rem))] gap-3 rounded-2xl bg-card p-3 text-sm text-ink-muted shadow-popover transition-opacity group-hover:visible group-hover:opacity-100 sm:grid-cols-2 sm:p-4 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
+        className={`pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 grid -translate-x-1/2 w-[min(30rem,calc(100vw-1.5rem))] gap-3 rounded-2xl bg-card p-3 text-sm text-ink-muted shadow-popover transition-opacity group-hover:visible group-hover:opacity-100 sm:grid-cols-2 sm:p-4 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
       >
         {hands.map((hand) => (
           <div
@@ -231,68 +223,85 @@ function FingerChart() {
 const stripButtonClass =
   'flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500'
 
+function HandStatus({
+  side,
+  nextKey,
+  pressedCodes,
+}: {
+  side: 'left' | 'right'
+  nextKey: FingerPlacementGuideProps['nextKey']
+  pressedCodes: ReadonlySet<string>
+}) {
+  const task = handTask(side, nextKey)
+  return (
+    <div
+      className={`flex min-w-0 flex-1 items-center gap-3 ${side === 'right' ? 'flex-row-reverse' : ''}`}
+    >
+      <HandSilhouette
+        side={side}
+        nextKey={nextKey}
+        pressedCodes={pressedCodes}
+      />
+      <p
+        data-testid={`${side}-hand`}
+        className={`truncate text-sm font-semibold ${task === 'Ready' ? 'text-subtle' : 'text-mint-700'}`}
+      >
+        {side === 'left' ? 'Left' : 'Right'} · {task}
+      </p>
+    </div>
+  )
+}
+
 /**
- * One low row under the keyboard: both hands, the next finger in words, the
- * hint, and the chart. Hiding it leaves the hint and a button to bring it back.
+ * One low row under the keyboard: a hand and its next finger at each edge, and
+ * the controls on the center line. Hiding it leaves a button to bring it back.
  */
 export default function FingerPlacementGuide({
   nextKey,
   pressedCodes,
-  hint,
-  exerciseId,
 }: FingerPlacementGuideProps) {
   const { handGuideOpen } = useWorkspacePreferences()
   return (
     <section
-      className={`relative mt-2 flex items-center justify-end gap-1 px-3 ${handGuideOpen ? 'h-14 rounded-2xl bg-page-soft shadow-soft' : 'h-11'}`}
+      className={`flex items-center justify-center gap-3 px-4 ${handGuideOpen ? 'h-14 rounded-2xl bg-page-soft' : 'h-11'}`}
       aria-label="Hand guide"
     >
       {handGuideOpen && (
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-4">
-          <HandSilhouette
-            side="left"
-            nextKey={nextKey}
-            pressedCodes={pressedCodes}
-          />
-          {/* A fixed width keeps the hands still while the words change. */}
-          <p
-            data-testid="next-finger"
-            className="w-64 text-center text-sm font-semibold text-ink-soft"
-          >
-            {nextFingerText(nextKey)}
-          </p>
-          <HandSilhouette
-            side="right"
-            nextKey={nextKey}
-            pressedCodes={pressedCodes}
-          />
-        </div>
+        <HandStatus side="left" nextKey={nextKey} pressedCodes={pressedCodes} />
       )}
-      <ExerciseHint key={exerciseId} hint={hint ?? null} compact />
-      {handGuideOpen && <FingerChart />}
-      {/* The same button both ways, so keyboard focus stays on it. */}
-      <button
-        type="button"
-        aria-label={handGuideOpen ? 'Hide hand guide' : 'Show hand guide'}
-        aria-expanded={handGuideOpen}
-        onClick={() =>
-          updateWorkspacePreferences({ handGuideOpen: !handGuideOpen })
-        }
-        className={
-          handGuideOpen
-            ? stripButtonClass
-            : 'flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500'
-        }
-      >
-        {handGuideOpen ? (
-          <X aria-hidden="true" size={17} />
-        ) : (
-          <>
-            <Hand aria-hidden="true" size={15} />
-            Show hand guide
-          </>
-        )}
-      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        {handGuideOpen && <FingerChart />}
+        {/* The same button both ways, so keyboard focus stays on it. */}
+        <button
+          type="button"
+          aria-label={handGuideOpen ? 'Hide hand guide' : 'Show hand guide'}
+          aria-expanded={handGuideOpen}
+          onClick={() =>
+            updateWorkspacePreferences({ handGuideOpen: !handGuideOpen })
+          }
+          className={
+            handGuideOpen
+              ? stripButtonClass
+              : 'flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500'
+          }
+        >
+          {handGuideOpen ? (
+            <X aria-hidden="true" size={17} />
+          ) : (
+            <>
+              <Hand aria-hidden="true" size={15} />
+              Show hand guide
+            </>
+          )}
+        </button>
+      </div>
+      {handGuideOpen && (
+        <HandStatus
+          side="right"
+          nextKey={nextKey}
+          pressedCodes={pressedCodes}
+        />
+      )}
     </section>
   )
 }

@@ -180,11 +180,11 @@ export default function VirtualKeyboard({
 
   return (
     <div
-      className={`rounded-3xl shadow-soft select-none sm:p-3.5 sm:pb-4 ${mobileStyle ? 'mt-3 bg-page-soft px-1 py-2 pb-3' : 'mt-3 bg-page-soft p-4'}`}
+      className={`rounded-2xl select-none sm:bg-page-soft sm:p-3 sm:pb-4 ${mobileStyle ? '' : 'bg-page-soft p-4'}`}
       aria-label="Virtual Korean keyboard"
       style={{ opacity }}
     >
-      <div className="mx-auto max-w-5xl space-y-2">
+      <div className="space-y-2">
         {KEYBOARD_ROWS.map((keys) => (
           <KeyboardRow
             key={keys[0].code}

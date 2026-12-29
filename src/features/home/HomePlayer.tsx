@@ -9,8 +9,8 @@ import {
   type HomeLessonRef,
 } from '../../domain/home/home-session'
 import type { Progress } from '../../domain/models/progress'
+import PracticeWorkspace from '../typing/PracticeWorkspace'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
-import TypingStage from '../typing/TypingStage'
 import TypingStats from '../typing/TypingStats'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import { useHomePlayerStore } from './home-player-store'
@@ -338,35 +338,32 @@ export default function HomePlayer({
         )}
 
         {active && session && lesson ? (
-          <div className="outline-none" data-typing-area tabIndex={-1}>
-            <TypingStage
-              title={isDesktop ? lessonLabel : undefined}
-              leading={
-                isDesktop && !sidebarOpen && !focused ? listToggle : undefined
-              }
-              session={session.currentSession}
-              stats={
-                <TypingStats
-                  className="min-h-5"
-                  startedAt={session.startedAt}
-                  keystrokes={sessionKeystrokes(session)}
-                  combo={combo}
-                  position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
-                />
-              }
-              meaning={meaning}
-              romanization={active.romanization}
-              lessonTargets={exercises.map(({ targetText }) => targetText)}
-            />
+          <PracticeWorkspace
+            title={isDesktop ? lessonLabel : undefined}
+            leading={
+              isDesktop && !sidebarOpen && !focused ? listToggle : undefined
+            }
+            session={session.currentSession}
+            stats={
+              <TypingStats
+                className="min-h-5"
+                startedAt={session.startedAt}
+                keystrokes={sessionKeystrokes(session)}
+                combo={combo}
+                position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
+              />
+            }
+            details={{ meaning, romanization: active.romanization }}
+            hint={active.hint}
+            lessonTargets={exercises.map(({ targetText }) => targetText)}
+          >
             <TypingKeyboardPanel
               nextKey={nextKey}
               getExpectedKey={expectedKeyNow}
               onKeyPress={handleKeyPress}
               sound={soundSettings}
-              exerciseId={active.id}
-              hint={active.hint}
             />
-          </div>
+          </PracticeWorkspace>
         ) : !hasLessons ? (
           <EmptyState>
             <p>New lessons are on their way.</p>

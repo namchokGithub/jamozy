@@ -9,8 +9,7 @@ import {
   reviewSessionBody,
   type CompletedTypingSession,
 } from './review-session-body'
-import FocusModeButton from '../typing/FocusModeButton'
-import StageTarget from '../typing/StageTarget'
+import PracticeWorkspace from '../typing/PracticeWorkspace'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import { Button } from '../../components/ui/Button'
 import type { UserSettings } from '../../domain/models/user-profile'
@@ -140,21 +139,16 @@ export default function ReviewTypingSession<Outcome extends object>({
     session.currentSession.expectedKeys[session.currentSession.keyIndex]
 
   return (
-    <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
-      <div className="rounded-3xl bg-card p-3 shadow-card sm:p-4">
-        <div className="flex min-h-8 items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-coral-600">
-            {progress.current} / {progress.total}
-          </p>
-          <FocusModeButton />
-        </div>
-
-        <StageTarget
-          session={session.currentSession}
-          className="mt-2 pb-2"
-          lessonTargets={session.exercises.map(({ targetText }) => targetText)}
-        />
-      </div>
+    <PracticeWorkspace
+      className="mt-4"
+      stats={
+        <p className="flex-1 pl-1 text-sm font-semibold tabular-nums text-coral-600">
+          {progress.current} / {progress.total}
+        </p>
+      }
+      session={session.currentSession}
+      lessonTargets={session.exercises.map(({ targetText }) => targetText)}
+    >
       <TypingKeyboardPanel
         nextKey={nextKey}
         getExpectedKey={expectedKeyNow}
@@ -163,6 +157,6 @@ export default function ReviewTypingSession<Outcome extends object>({
         showKeyboard={keyboardSettings.showKeyboard}
         showEnglishKeys={keyboardSettings.showEnglishKeys}
       />
-    </div>
+    </PracticeWorkspace>
   )
 }

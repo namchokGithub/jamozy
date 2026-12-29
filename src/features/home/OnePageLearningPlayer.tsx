@@ -6,9 +6,9 @@ import type {
 } from '../../application/get-one-page-learning-path'
 import type { ExerciseResult } from '../../domain/korean/lesson-session'
 import type { CourseListLoaderData } from '../course/CourseListPage.loader'
+import PracticeWorkspace from '../typing/PracticeWorkspace'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import { EmptyState } from '../../components/ui/EmptyState'
-import TypingStage from '../typing/TypingStage'
 import TypingStats from '../typing/TypingStats'
 import { useOnePagePlayerStore } from './one-page-player-store'
 import {
@@ -212,39 +212,36 @@ export default function OnePageLearningPlayer({
       </nav>
 
       {active && session && !finished ? (
-        <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
-          <TypingStage
-            title={active.lesson.title}
-            session={session.currentSession}
-            stats={
-              <TypingStats
-                className="min-h-5"
-                startedAt={session.startedAt}
-                keystrokes={{
-                  accepted:
-                    completedAcceptedKeystrokes +
-                    session.currentSession.keyIndex,
-                  rejected:
-                    completedRejectedKeystrokes +
-                    session.currentSession.mistakes.length,
-                }}
-              />
-            }
-            meaning={meaning}
-            romanization={active.exercise.romanization}
-            lessonTargets={active.lesson.exercises.map(
-              ({ targetText }) => targetText,
-            )}
-          />
+        <PracticeWorkspace
+          className="mt-4"
+          title={active.lesson.title}
+          session={session.currentSession}
+          stats={
+            <TypingStats
+              className="min-h-5"
+              startedAt={session.startedAt}
+              keystrokes={{
+                accepted:
+                  completedAcceptedKeystrokes + session.currentSession.keyIndex,
+                rejected:
+                  completedRejectedKeystrokes +
+                  session.currentSession.mistakes.length,
+              }}
+            />
+          }
+          details={{ meaning, romanization: active.exercise.romanization }}
+          hint={active.exercise.hint}
+          lessonTargets={active.lesson.exercises.map(
+            ({ targetText }) => targetText,
+          )}
+        >
           <TypingKeyboardPanel
             nextKey={nextKey}
             getExpectedKey={expectedKeyNow}
             onKeyPress={handleKeyPress}
             sound={soundSettings}
-            exerciseId={active.exercise.id}
-            hint={active.exercise.hint}
           />
-        </div>
+        </PracticeWorkspace>
       ) : (
         <EmptyState className="mt-6">
           <p>

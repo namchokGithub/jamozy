@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import type { ExpectedKey } from '../../domain/korean/target-sequence'
-import ExerciseHint from './ExerciseHint'
 import FingerPlacementGuide from './FingerPlacementGuide'
 import { useKeyboardFeedback } from './keyboard-feedback'
 import { useKeyboardSound } from './useKeyboardSound'
@@ -17,8 +16,6 @@ interface TypingKeyboardPanelProps {
   sound: SoundSettings
   showKeyboard?: boolean
   showEnglishKeys?: boolean
-  exerciseId?: string
-  hint?: string | null
 }
 
 /**
@@ -33,8 +30,6 @@ export default function TypingKeyboardPanel({
   sound,
   showKeyboard = true,
   showEnglishKeys = true,
-  exerciseId,
-  hint = null,
 }: TypingKeyboardPanelProps) {
   const pressedCodes = usePressedKeyCodes()
   const playVirtualKey = useKeyboardSound(
@@ -51,7 +46,7 @@ export default function TypingKeyboardPanel({
   )
   useTypingKeydown(handleKeyPress)
 
-  if (!showKeyboard) return <ExerciseHint key={exerciseId} hint={hint} />
+  if (!showKeyboard) return null
   return (
     <>
       <VirtualKeyboard
@@ -71,15 +66,7 @@ export default function TypingKeyboardPanel({
         mobileStyle
       />
       <div className="hidden sm:block">
-        <FingerPlacementGuide
-          nextKey={nextKey}
-          pressedCodes={pressedCodes}
-          hint={hint}
-          exerciseId={exerciseId}
-        />
-      </div>
-      <div className="sm:hidden">
-        <ExerciseHint key={exerciseId} hint={hint} />
+        <FingerPlacementGuide nextKey={nextKey} pressedCodes={pressedCodes} />
       </div>
     </>
   )

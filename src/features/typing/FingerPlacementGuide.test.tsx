@@ -10,7 +10,6 @@ const guide = (code?: string, shift = false) => (
   <FingerPlacementGuide
     nextKey={code ? { code, shift } : undefined}
     pressedCodes={new Set()}
-    hint="Curl your fingers"
   />
 )
 
@@ -19,26 +18,24 @@ describe('FingerPlacementGuide', () => {
   afterEach(() => localStorage.clear())
 
   it.each([
-    ['KeyR', false, 'Left index'],
-    ['KeyP', false, 'Right pinky'],
-    ['Space', false, 'Right thumb'],
-    ['KeyQ', true, 'Left pinky + right pinky on Shift'],
-    ['KeyO', true, 'Right ring + left pinky on Shift'],
-  ])('names the finger for %s (Shift: %s)', (code, shift, text) => {
+    ['KeyR', false, 'Left · Index', 'Right · Ready'],
+    ['KeyP', false, 'Left · Ready', 'Right · Pinky'],
+    ['Space', false, 'Left · Ready', 'Right · Thumb'],
+    ['KeyQ', true, 'Left · Pinky', 'Right · Pinky on Shift'],
+    ['KeyO', true, 'Left · Pinky on Shift', 'Right · Ring'],
+  ])('names the finger for %s (Shift: %s)', (code, shift, left, right) => {
     render(guide(code, shift))
-    expect(screen.getByTestId('next-finger')).toHaveTextContent(text)
+    expect(screen.getByTestId('left-hand')).toHaveTextContent(left)
+    expect(screen.getByTestId('right-hand')).toHaveTextContent(right)
   })
 
-  it('hides and shows from the same button and keeps the hint', () => {
+  it('hides and shows from the same button', () => {
     render(guide('KeyR'))
     const toggle = screen.getByRole('button', { name: 'Hide hand guide' })
     fireEvent.click(toggle)
-    expect(screen.queryByTestId('next-finger')).toBeNull()
-    expect(
-      screen.getByRole('button', { name: 'Show exercise hint' }),
-    ).toBeInTheDocument()
+    expect(screen.queryByTestId('left-hand')).toBeNull()
     expect(toggle).toHaveAccessibleName('Show hand guide')
     fireEvent.click(toggle)
-    expect(screen.getByTestId('next-finger')).toBeInTheDocument()
+    expect(screen.getByTestId('left-hand')).toBeInTheDocument()
   })
 })
