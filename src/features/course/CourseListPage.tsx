@@ -19,10 +19,14 @@ import { Button } from '../../components/ui/Button'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import OnePageLearningPlayer from '../home/OnePageLearningPlayer'
 import HomePlayer from '../home/HomePlayer'
+import LevelBadge from '../home/LevelBadge'
 import HomePlayerSkeleton from '../home/HomePlayerSkeleton'
 import { SiteFooter } from '../../components/ui/SiteFooter'
 import { QuickSettingsModal } from '../settings/QuickSettingsModal'
-import type { UserSettings } from '../../domain/models/user-profile'
+import type {
+  CyclePosition,
+  UserSettings,
+} from '../../domain/models/user-profile'
 
 type CourseListActionData = {
   displayName?: string
@@ -50,11 +54,13 @@ export default function CourseListPage() {
               not wait for them. */}
           <Suspense fallback={<AccountNavPlaceholder />}>
             <Await resolve={page}>
-              {({ displayName, isAuthenticated }) => (
+              {({ displayName, isAuthenticated, userId, progression }) => (
                 <AccountNav
                   key={isAuthenticated ? 'authenticated' : 'guest'}
                   displayName={displayName}
                   isAuthenticated={isAuthenticated}
+                  userId={userId}
+                  progression={progression}
                   settings={settings}
                 />
               )}
@@ -137,10 +143,14 @@ export default function CourseListPage() {
 function AccountNav({
   displayName,
   isAuthenticated,
+  userId,
+  progression,
   settings,
 }: {
   displayName: string
   isAuthenticated: boolean
+  userId: string
+  progression: CyclePosition
   settings: Promise<UserSettings>
 }) {
   const fetcher = useFetcher<CourseListActionData>()
@@ -167,6 +177,7 @@ function AccountNav({
         className="flex items-center gap-1.5 select-none! sm:gap-2"
         aria-label="Account navigation"
       >
+        <LevelBadge userId={userId} loaded={progression} />
         {!isAuthenticated &&
           (editingName ? (
             <form
@@ -284,7 +295,8 @@ function AccountNav({
           <Link
             to="/profile"
             aria-label="Profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/80 text-ink-muted shadow-sm transition hover:-translate-y-0.5 hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+            // On phones the level beside it already opens Profile.
+            className="hidden h-10 w-10 items-center sm:flex justify-center rounded-full border border-line bg-surface/80 text-ink-muted shadow-sm transition hover:-translate-y-0.5 hover:border-line-hover hover:text-coral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
           >
             <UserRound aria-hidden="true" size={18} />
           </Link>
@@ -321,6 +333,7 @@ function AccountNav({
 function AccountNavPlaceholder() {
   return (
     <div className="flex gap-2" aria-hidden="true">
+      <div className="h-10 w-16 animate-pulse rounded-full bg-lavender-100 sm:w-60" />
       <div className="h-10 w-24 animate-pulse rounded-full bg-lavender-100" />
       <div className="h-10 w-10 animate-pulse rounded-full bg-lavender-100" />
     </div>

@@ -29,6 +29,7 @@ import { LocalHomeSyncJobRepository } from '../infrastructure/local/local-home-s
 import { LocalHomeStateRepository } from '../infrastructure/local/local-home-state-repository'
 import { StaticHomeContentRepository } from '../infrastructure/static/static-home-content-repository'
 import { createHomeServices } from './home-services'
+import { confirmProgression } from '../features/home/confirmed-progression'
 import { prefetchHangulTargets } from '../features/typing/prefetch-hangul-targets'
 import { FirebaseAuthRepository } from '../infrastructure/firebase/firebase-auth-repository'
 import { FirebaseAdminAuthRepository } from '../infrastructure/firebase/firebase-admin-auth-repository'
@@ -157,6 +158,7 @@ export const homeOutbox = new HomeOutbox({
         error,
       )
   },
+  onSessionSaved: confirmProgression,
 })
 void homeOutbox.drain()
 window.addEventListener('online', () => void homeOutbox.drain())

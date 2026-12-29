@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createCourseListLoader } from './CourseListPage.loader'
-import { FakeCourseRepository, FakeOnePageLearningCheckpointRepository, FakeProgressRepository, FakeReviewRepository, FakeUserProfileRepository } from '../../test/fakes'
+import {
+  FakeCourseRepository,
+  FakeOnePageLearningCheckpointRepository,
+  FakeProgressRepository,
+  FakeReviewRepository,
+  FakeUserProfileRepository,
+} from '../../test/fakes'
 import type { LessonRepository } from '../../domain/repositories/lesson-repository'
 import type { Unit } from '../../domain/models/unit'
 import type { ProgressRepository } from '../../domain/repositories/progress-repository'
@@ -40,13 +46,22 @@ describe('createCourseListLoader', () => {
     const profiles = new FakeUserProfileRepository()
     await profiles.saveUserProfile('user1', {
       ...profile,
-      settings: { ...profile.settings, soundEnabled: false, keyboardSoundPack: 'mxblue' },
+      settings: {
+        ...profile.settings,
+        soundEnabled: false,
+        keyboardSoundPack: 'mxblue',
+      },
     })
     const profileRead = vi.spyOn(profiles, 'getUserProfile')
     const reviews = new FakeReviewRepository()
     let releaseReviews: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { releaseReviews = resolve })
-    reviews.getReviewItems = async () => { await gate; return [] }
+    const gate = new Promise<void>((resolve) => {
+      releaseReviews = resolve
+    })
+    reviews.getReviewItems = async () => {
+      await gate
+      return []
+    }
     const loader = createCourseListLoader({
       courseRepo: new FakeCourseRepository(),
       reviewRepo: reviews,
@@ -59,9 +74,13 @@ describe('createCourseListLoader', () => {
       soundEnabled: false,
       keyboardSoundPack: 'mxblue',
     })
-    expect(profileRead).toHaveBeenCalledOnce()
     releaseReviews()
-    await data.page
+    // The header's level comes from the same read.
+    expect(await data.page).toMatchObject({
+      userId: 'user1',
+      progression: { currentExp: 0, rebirthCount: 0 },
+    })
+    expect(profileRead).toHaveBeenCalledOnce()
   })
   it('signs in before reading courses, and returns them alongside the due review count', async () => {
     const ensureUser = vi.fn().mockResolvedValue({ uid: 'user1' })
@@ -98,19 +117,60 @@ describe('createCourseListLoader', () => {
 
   it('returns the persisted Guest display name', async () => {
     const profiles = new FakeUserProfileRepository()
-    await profiles.saveUserProfile('user1', { id: 'user1', displayName: 'Guest#1245', exp: 0, settings: { soundEnabled: true, keyboardSoundPack: 'turquoise', showKeyboard: true, showEnglishKeys: true, keyboardOpacity: 0.7, romanizationEnabled: true, meaningLanguage: 'both', theme: 'light' }, stats: { lessonsCompleted: 0, wordsPracticed: 0, averageAccuracy: 0, bestAccuracy: 0, averageSpeedWpm: 0, totalTypingTimeSeconds: 0 }, createdAt: new Date(), updatedAt: new Date() })
-    const loader = createCourseListLoader({ courseRepo: new FakeCourseRepository(), reviewRepo: new FakeReviewRepository(), userProfileRepo: profiles, ensureUser: async () => ({ uid: 'user1' }) })
+    await profiles.saveUserProfile('user1', {
+      id: 'user1',
+      displayName: 'Guest#1245',
+      exp: 0,
+      settings: {
+        soundEnabled: true,
+        keyboardSoundPack: 'turquoise',
+        showKeyboard: true,
+        showEnglishKeys: true,
+        keyboardOpacity: 0.7,
+        romanizationEnabled: true,
+        meaningLanguage: 'both',
+        theme: 'light',
+      },
+      stats: {
+        lessonsCompleted: 0,
+        wordsPracticed: 0,
+        averageAccuracy: 0,
+        bestAccuracy: 0,
+        averageSpeedWpm: 0,
+        totalTypingTimeSeconds: 0,
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const loader = createCourseListLoader({
+      courseRepo: new FakeCourseRepository(),
+      reviewRepo: new FakeReviewRepository(),
+      userProfileRepo: profiles,
+      ensureUser: async () => ({ uid: 'user1' }),
+    })
     expect((await (await loader()).page).displayName).toBe('Guest#1245')
   })
 
   it('returns page data without waiting for the Home player path, querying courses once', async () => {
     const courseRepo = new FakeCourseRepository(
       [makeCourse('c1')],
-      [{ id: 'u1', courseId: 'c1', title: 'u1', description: '', order: 1, createdAt: new Date(), updatedAt: new Date() } satisfies Unit],
+      [
+        {
+          id: 'u1',
+          courseId: 'c1',
+          title: 'u1',
+          description: '',
+          order: 1,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } satisfies Unit,
+      ],
     )
     const getCourses = vi.spyOn(courseRepo, 'getCourses')
     let releaseLessons: () => void = () => {}
-    const lessonsGate = new Promise<void>((resolve) => { releaseLessons = resolve })
+    const lessonsGate = new Promise<void>((resolve) => {
+      releaseLessons = resolve
+    })
     const lessonRepo: LessonRepository = {
       getLessonsByUnitId: () => lessonsGate.then(() => []),
       getLessonById: async () => null,
@@ -128,7 +188,10 @@ describe('createCourseListLoader', () => {
 
     expect((await data.page).courses.map((c) => c.id)).toEqual(['c1'])
     releaseLessons()
-    await expect(data.onePageLearningPath).resolves.toMatchObject({ selectedCourseId: null, queue: [] })
+    await expect(data.onePageLearningPath).resolves.toMatchObject({
+      selectedCourseId: null,
+      queue: [],
+    })
     expect(getCourses).toHaveBeenCalledOnce()
   })
 
@@ -137,10 +200,33 @@ describe('createCourseListLoader', () => {
       schemaVersion: 1 as const,
       exportedAt: '2026-10-06T00:00:00.000Z',
       course: { id: 'home', title: 'Home', description: '' },
-      units: [{
-        id: 'u1', title: 'Basics', description: '', order: 0,
-        lessons: [{ id: 'l1', title: 'Jamo', type: 'character' as const, order: 0, exercises: [{ id: 'e1', targetText: 'ㄱ', romanization: 'k', meaningTh: '', meaningEn: '', difficulty: 'easy' as const, hint: null }] }],
-      }],
+      units: [
+        {
+          id: 'u1',
+          title: 'Basics',
+          description: '',
+          order: 0,
+          lessons: [
+            {
+              id: 'l1',
+              title: 'Jamo',
+              type: 'character' as const,
+              order: 0,
+              exercises: [
+                {
+                  id: 'e1',
+                  targetText: 'ㄱ',
+                  romanization: 'k',
+                  meaningTh: '',
+                  meaningEn: '',
+                  difficulty: 'easy' as const,
+                  hint: null,
+                },
+              ],
+            },
+          ],
+        },
+      ],
     }
     const localState = {
       getCachedProgress: async () => [],
@@ -149,7 +235,10 @@ describe('createCourseListLoader', () => {
       saveResume: async () => {},
     }
 
-    function homeLoader(homeContent: typeof content | null, progressRepo: ProgressRepository) {
+    function homeLoader(
+      homeContent: typeof content | null,
+      progressRepo: ProgressRepository,
+    ) {
       const lessonRepo: LessonRepository = {
         getLessonsByUnitId: vi.fn(async () => []),
         getLessonById: async () => null,
@@ -160,7 +249,11 @@ describe('createCourseListLoader', () => {
         lessonRepo,
         progressRepo,
         checkpointRepo: new FakeOnePageLearningCheckpointRepository(),
-        home: { contentRepo: { getHomeContent: async () => homeContent }, localState, pendingExerciseIds: async () => new Map() },
+        home: {
+          contentRepo: { getHomeContent: async () => homeContent },
+          localState,
+          pendingExerciseIds: async () => new Map(),
+        },
         ensureUser: async () => ({ uid: 'user1' }),
       })
       return { loader, lessonRepo }
@@ -168,10 +261,15 @@ describe('createCourseListLoader', () => {
 
     it('plays Home content without loading the Learning Path player or waiting on live Progress', async () => {
       let releaseProgress: () => void = () => {}
-      const gate = new Promise<void>((resolve) => { releaseProgress = resolve })
+      const gate = new Promise<void>((resolve) => {
+        releaseProgress = resolve
+      })
       const progressRepo = new FakeProgressRepository()
       const getAllProgress = progressRepo.getAllProgress.bind(progressRepo)
-      progressRepo.getAllProgress = async (userId: string) => { await gate; return getAllProgress(userId) }
+      progressRepo.getAllProgress = async (userId: string) => {
+        await gate
+        return getAllProgress(userId)
+      }
       const { loader, lessonRepo } = homeLoader(content, progressRepo)
 
       const data = await loader()
@@ -190,12 +288,16 @@ describe('createCourseListLoader', () => {
 
       await expect(data.homePlayer).resolves.toBeNull()
       await expect(data.homeProgress).resolves.toBeNull()
-      await expect(data.onePageLearningPath).resolves.toMatchObject({ queue: [] })
+      await expect(data.onePageLearningPath).resolves.toMatchObject({
+        queue: [],
+      })
     })
 
     it('keeps the cached Progress when live Progress cannot be read', async () => {
       const progressRepo = new FakeProgressRepository()
-      progressRepo.getAllProgress = async () => { throw new Error('offline') }
+      progressRepo.getAllProgress = async () => {
+        throw new Error('offline')
+      }
       const { loader } = homeLoader(content, progressRepo)
 
       const data = await loader()
@@ -206,16 +308,27 @@ describe('createCourseListLoader', () => {
     it('requests home.json before the user is known', async () => {
       const order: string[] = []
       let releaseUser: () => void = () => {}
-      const userGate = new Promise<void>((resolve) => { releaseUser = resolve })
+      const userGate = new Promise<void>((resolve) => {
+        releaseUser = resolve
+      })
       const loader = createCourseListLoader({
         courseRepo: new FakeCourseRepository(),
         reviewRepo: new FakeReviewRepository(),
         home: {
-          contentRepo: { getHomeContent: async () => { order.push('content'); return content } },
+          contentRepo: {
+            getHomeContent: async () => {
+              order.push('content')
+              return content
+            },
+          },
           localState,
           pendingExerciseIds: async () => new Map(),
         },
-        ensureUser: async () => { await userGate; order.push('user'); return { uid: 'user1' } },
+        ensureUser: async () => {
+          await userGate
+          order.push('user')
+          return { uid: 'user1' }
+        },
       })
 
       const loading = loader()
@@ -227,28 +340,48 @@ describe('createCourseListLoader', () => {
       expect(order).toEqual(['content', 'user'])
     })
 
-    it('prefetches the opening lesson\'s targets once Home content is known', async () => {
+    it("prefetches the opening lesson's targets once Home content is known", async () => {
       const prefetchTargets = vi.fn()
       const twoLessons = {
         ...content,
-        units: [{ ...content.units[0], lessons: [
-          content.units[0].lessons[0],
-          { ...content.units[0].lessons[0], id: 'l2', exercises: [{ ...content.units[0].lessons[0].exercises[0], id: 'e2', targetText: '가방' }] },
-        ] }],
+        units: [
+          {
+            ...content.units[0],
+            lessons: [
+              content.units[0].lessons[0],
+              {
+                ...content.units[0].lessons[0],
+                id: 'l2',
+                exercises: [
+                  {
+                    ...content.units[0].lessons[0].exercises[0],
+                    id: 'e2',
+                    targetText: '가방',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       }
       const loader = createCourseListLoader({
         courseRepo: new FakeCourseRepository(),
         reviewRepo: new FakeReviewRepository(),
         home: {
           contentRepo: { getHomeContent: async () => twoLessons },
-          localState: { ...localState, getResume: async () => ({ unitId: 'u1', lessonId: 'l2' }) },
+          localState: {
+            ...localState,
+            getResume: async () => ({ unitId: 'u1', lessonId: 'l2' }),
+          },
           pendingExerciseIds: async () => new Map(),
           prefetchTargets,
         },
         ensureUser: async () => ({ uid: 'user1' }),
       })
 
-      await (await loader()).homePlayer
+      await (
+        await loader()
+      ).homePlayer
 
       expect(prefetchTargets).toHaveBeenCalledWith(['가방'])
     })
@@ -256,10 +389,15 @@ describe('createCourseListLoader', () => {
 
   it('returns before the Firestore page data resolves', async () => {
     let releaseReviews: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { releaseReviews = resolve })
+    const gate = new Promise<void>((resolve) => {
+      releaseReviews = resolve
+    })
     const reviewRepo = new FakeReviewRepository()
     const getReviewItems = reviewRepo.getReviewItems.bind(reviewRepo)
-    reviewRepo.getReviewItems = async (userId: string) => { await gate; return getReviewItems(userId) }
+    reviewRepo.getReviewItems = async (userId: string) => {
+      await gate
+      return getReviewItems(userId)
+    }
     const loader = createCourseListLoader({
       courseRepo: new FakeCourseRepository([makeCourse('c1')]),
       reviewRepo,

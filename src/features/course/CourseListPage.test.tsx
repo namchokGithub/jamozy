@@ -24,6 +24,8 @@ function pageData(courses: Course[], dueReviewCount: number) {
       dueReviewCount,
       displayName: 'Guest',
       isAuthenticated: false,
+      userId: 'guest',
+      progression: { currentExp: 60, rebirthCount: 0 },
     }),
     settings: Promise.resolve(defaultSettings()),
   }
@@ -66,6 +68,9 @@ describe('CourseListPage', () => {
     expect(
       await screen.findByRole('heading', { name: /your learning path/i }),
     ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /^Level 2, 10 / }),
+    ).toHaveAttribute('href', '/profile')
     expect(screen.getByRole('link', { name: /course c1/i })).toHaveAttribute(
       'href',
       '/courses/c1',
@@ -198,6 +203,8 @@ describe('CourseListPage', () => {
               courses: [],
               dueReviewCount: 0,
               displayName: 'Learner',
+              userId: 'learner',
+              progression: { currentExp: 0, rebirthCount: 0 },
               isAuthenticated,
             }),
             settings: Promise.resolve(defaultSettings()),

@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 to U7 are committed. U8 is implemented and uncommitted; it waits for the user's visual review. U9 is next.
+**Status:** Approved. U1 to U3 are committed. U4 to U8 are committed. U9 is implemented and uncommitted; it waits for the user's visual review. U10 is next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -35,6 +35,12 @@
 
 - Learner pages stop using the bordered `Card`, which stays unchanged because Admin and `/dev/*` share it.
 - The auth modal needed no change; it already uses the shared modal, buttons, and field style.
+
+**Changes from the plan while building U9:**
+
+- The outbox reports the learner's EXP position after a save, not the EXP gained. The later position wins, so retries and late page data cannot count twice or step back.
+- If a save succeeds but its answer is lost, the header stays behind until the next saved session or page load.
+- Below 640px Home shows the logo without the name, and a Guest opens Profile from the level, so the header fits.
 
 ## 1. What the review found
 
@@ -230,10 +236,10 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U9: Level and EXP in the header (P2, logic)
 
-- [ ] Add level progress to the Home page data with the existing `progressionOf` and `levelProgress`. This uses the profile already fetched, so it adds no read.
-- [ ] Show level, bar, and `340 / 620 EXP`, linking to Profile. Below 640px show the level only.
-- [ ] Let `HomeOutbox` report each confirmed session result so the header updates after the save. Never show EXP before it is confirmed.
-- [ ] **Check:** tests for a new learner, a legacy profile, a rebirth learner, a level crossing, and a retried job that must not count twice.
+- [x] Add level progress to the Home page data with the existing `progressionOf` and `levelProgress`. This uses the profile already fetched, so it adds no read.
+- [x] Show level, bar, and `340 / 620 EXP`, linking to Profile. Below 640px show the level only.
+- [x] Let `HomeOutbox` report each confirmed session result so the header updates after the save. Never show EXP before it is confirmed.
+- [x] **Check:** tests for a new learner, a legacy profile, a rebirth learner, a level crossing, and a retried job that must not count twice.
 
 ### U10: Motion (P2)
 

@@ -5,11 +5,13 @@ import type {
   HomeSyncJob,
 } from '../domain/models/home-sync-job'
 import type { ExerciseDifficulty, LessonType } from '../domain/models/lesson'
+import type { CyclePosition } from '../domain/models/user-profile'
 import type { HomeSyncJobRepository } from '../domain/repositories/home-sync-job-repository'
 import {
   recordHomeExercise,
   type RecordHomeExerciseDeps,
 } from './record-home-exercise'
+import type { HomeSessionOutcome } from './home-session-submission'
 import { submitHomeReplay } from './submit-home-replay'
 
 const FIRST_RETRY_MS = 1000
@@ -25,6 +27,12 @@ export interface HomeOutboxDeps {
   newId?: () => string
   /** Called for a job that can never succeed and was discarded. */
   onDropped?: (job: HomeSyncJob, error: unknown) => void
+  /**
+   * Called after a session is saved, with the learner's position after it.
+   * The position is absolute, so a repeated call never counts EXP twice. A
+   * save whose answer was lost is not reported; the next one includes it.
+   */
+  onSessionSaved?: (userId: string, position: CyclePosition) => void
 }
 
 // Durable queue for every Home write (DEC-043). Learning never waits on it:
@@ -117,8 +125,9 @@ export class HomeOutbox {
         this.retryIn(job.nextAttemptAt.getTime() - now.getTime())
         return
       }
+      let saved: HomeSessionOutcome | null
       try {
-        await this.run(job)
+        saved = await this.run(job)
         await this.deps.jobs.remove(job)
       } catch (error) {
         if (error instanceof ValidationError) {
@@ -139,21 +148,23 @@ export class HomeOutbox {
         this.retryIn(delayMs)
         return
       }
+      if (saved) this.deps.onSessionSaved?.(job.userId, saved.position)
     }
   }
 
-  private async run(job: HomeSyncJob): Promise<void> {
+  /** Returns the session the job submitted, if it submitted one. */
+  private async run(job: HomeSyncJob): Promise<HomeSessionOutcome | null> {
     if (job.kind === 'exercise') {
-      await recordHomeExercise(this.deps.useCases, {
+      const { completed } = await recordHomeExercise(this.deps.useCases, {
         userId: job.userId,
         lesson: job.lesson,
         result: job.result,
         submissionId: job.submissionId,
         now: job.enqueuedAt,
       })
-      return
+      return completed
     }
-    await submitHomeReplay(this.deps.useCases, {
+    return submitHomeReplay(this.deps.useCases, {
       userId: job.userId,
       lessonId: job.lessonId,
       sessionId: job.sessionId,

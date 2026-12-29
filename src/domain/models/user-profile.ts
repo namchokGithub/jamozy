@@ -49,6 +49,25 @@ export interface ProgressionState {
   perkPointsEarned: number
 }
 
+/** Where a learner stands: EXP earned in the current rebirth cycle. */
+export type CyclePosition = Pick<
+  ProgressionState,
+  'currentExp' | 'rebirthCount'
+>
+
+/**
+ * The later of two positions of one learner. EXP only grows within a cycle
+ * and a rebirth starts the next one, so arrival order does not matter.
+ */
+export function laterCyclePosition(
+  a: CyclePosition,
+  b: CyclePosition,
+): CyclePosition {
+  if (a.rebirthCount !== b.rebirthCount)
+    return a.rebirthCount > b.rebirthCount ? a : b
+  return a.currentExp >= b.currentExp ? a : b
+}
+
 export interface LevelProgress {
   level: number
   expIntoLevel: number

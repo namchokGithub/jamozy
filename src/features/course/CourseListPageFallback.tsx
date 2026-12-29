@@ -25,9 +25,12 @@ export default function CourseListPageFallback() {
               alt=""
               className="h-11 w-11 object-contain"
             />
-            <span className="text-xl font-bold tracking-tight">Jamozy</span>
+            <span className="hidden text-xl font-bold tracking-tight sm:inline">
+              Jamozy
+            </span>
           </div>
           <div className="flex gap-2" aria-hidden="true">
+            <div className="h-10 w-16 animate-pulse rounded-full bg-lavender-100 sm:w-60" />
             <div className="h-10 w-24 animate-pulse rounded-full bg-lavender-100" />
             <div className="h-10 w-10 animate-pulse rounded-full bg-lavender-100" />
           </div>

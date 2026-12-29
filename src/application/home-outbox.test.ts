@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HomeOutbox } from './home-outbox'
+import { HomeOutbox, type HomeOutboxDeps } from './home-outbox'
 import {
   FakeHomeSyncJobRepository,
   FakeProgressRepository,
@@ -71,6 +71,7 @@ function setup(
     uid?: string
     jobs?: FakeHomeSyncJobRepository
     onDropped?: (job: { id: string }) => void
+    onSessionSaved?: HomeOutboxDeps['onSessionSaved']
   } = {},
 ) {
   const progressRepo = new FakeProgressRepository()
@@ -93,6 +94,7 @@ function setup(
       scheduled.push(delayMs)
     },
     onDropped: options.onDropped,
+    onSessionSaved: options.onSessionSaved,
   })
   return {
     outbox,
@@ -350,6 +352,83 @@ describe('HomeOutbox', () => {
     expect(ordered[0].enqueuedAt.getTime()).toBeLessThan(
       ordered[1].enqueuedAt.getTime(),
     )
+  })
+
+  it('reports a saved session once, only after a retry has succeeded', async () => {
+    const saved: unknown[] = []
+    const { outbox, sessionSubmissionRepo, advance } = setup({
+      onSessionSaved: (userId, position) => saved.push([userId, position]),
+    })
+    sessionSubmissionRepo.failuresLeft = 1
+    for (const id of ['e1', 'e2'])
+      await outbox.enqueueExercise({
+        userId: 'u1',
+        lesson,
+        result: result(id),
+        submissionId: 's1',
+      })
+    await outbox.drain()
+    expect(saved).toEqual([])
+
+    advance(1000)
+    await outbox.drain()
+    await outbox.drain()
+
+    const { expGained } = sessionSubmissionRepo.submissions[0].session
+    expect(expGained).toBeGreaterThan(0)
+    expect(saved).toEqual([['u1', { currentExp: expGained, rebirthCount: 0 }]])
+  })
+
+  it('reports a replay already in the profile without adding it again', async () => {
+    const saved: Array<{ currentExp: number }> = []
+    const progressRepo = new FakeProgressRepository()
+    const profiles = new FakeUserProfileRepository()
+    await profiles.saveUserProfile(
+      'u1',
+      defaultUserProfile('u1', new Date('2026-10-14')),
+    )
+    const outbox = new HomeOutbox({
+      jobs: new FakeHomeSyncJobRepository(),
+      useCases: {
+        progressRepo,
+        userProfileRepo: profiles,
+        sessionSubmissionRepo: new RebirthAwareSubmissions(
+          progressRepo,
+          profiles,
+        ),
+      },
+      getActiveUser: async () => ({ uid: 'u1' }),
+      schedule: () => undefined,
+      onSessionSaved: (_userId, position) => saved.push(position),
+    })
+    for (const id of ['e1', 'e2'])
+      await outbox.enqueueExercise({
+        userId: 'u1',
+        lesson,
+        result: result(id),
+        submissionId: 's1',
+      })
+    const replay = {
+      userId: 'u1',
+      lessonId: 'lesson-1',
+      sessionId: 'r1',
+      totals: {
+        startedAtMs: 0,
+        durationSeconds: 1,
+        exercisesAttempted: 2,
+        acceptedKeystrokes: 4,
+        rejectedKeystrokes: 0,
+      },
+    }
+    await outbox.enqueueReplay(replay)
+    await outbox.enqueueReplay(replay)
+    await outbox.drain()
+
+    const inProfile = (await profiles.getUserProfile('u1'))!.progression!
+    expect(saved).toHaveLength(3)
+    expect(saved[1].currentExp).toBeGreaterThan(saved[0].currentExp)
+    expect(saved[2]).toEqual(saved[1])
+    expect(saved[2].currentExp).toBe(inProfile.currentExp)
   })
 
   it('awards a delayed Home submission into the new Rebirth cycle once', async () => {

@@ -24,7 +24,12 @@ export function AppHeader({ backTo, backLabel, children }: AppHeaderProps) {
           alt=""
           className="h-11 w-11 object-contain"
         />
-        <span className="text-xl font-bold tracking-tight">Jamozy</span>
+        {/* Home needs the room on phones; the name stays for screen readers. */}
+        <span
+          className={`text-xl font-bold tracking-tight ${children ? 'sr-only sm:not-sr-only' : ''}`}
+        >
+          Jamozy
+        </span>
       </Link>
       {backTo ? (
         <nav aria-label="Page navigation" className="shrink-0">
