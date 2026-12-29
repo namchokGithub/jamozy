@@ -2,7 +2,7 @@
 export default function HomePlayerSkeleton() {
   return (
     <section
-      className="mt-7 rounded-4xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7"
+      className="mt-7 rounded-3xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7"
       aria-label="Loading your practice room"
       aria-busy="true"
     >

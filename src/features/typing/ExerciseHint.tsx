@@ -12,7 +12,7 @@ export default function ExerciseHint({ hint }: { hint: string | null }) {
         aria-label="Show exercise hint"
         aria-describedby={tooltipId}
         onKeyDown={(event) => event.stopPropagation()}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-peach-100 bg-peach-50 text-peach-300 shadow-sm transition hover:bg-peach-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+        className="flex h-8 w-8 items-center justify-center rounded-full border border-peach-100 bg-peach-50 text-peach-700 shadow-sm transition hover:bg-peach-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
       >
         <Lightbulb aria-hidden="true" size={17} />
       </button>

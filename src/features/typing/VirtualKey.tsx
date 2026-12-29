@@ -341,7 +341,7 @@ export default function VirtualKey({
             <>
               {jamo.shift && (
                 <span
-                  className={`absolute top-1 right-1 text-[12px] leading-none text-coral-600 ${desktopOnly}`}
+                  className={`absolute top-1 right-1 text-xs leading-none text-coral-700 ${desktopOnly}`}
                 >
                   {jamo.shift}
                 </span>
@@ -356,7 +356,7 @@ export default function VirtualKey({
               </span>
               {showEnglishKeys && (
                 <span
-                  className={`mt-0.5 text-[10px] leading-3 text-line-strong ${hasHomeRowMarker ? 'mb-1.5' : ''} ${desktopOnly}`}
+                  className={`mt-0.5 text-xs leading-3 text-key-label ${hasHomeRowMarker ? 'mb-1.5' : ''} ${desktopOnly}`}
                 >
                   {englishLabel(code)}
                 </span>
@@ -376,7 +376,7 @@ export default function VirtualKey({
                 </span>
               )}
               <span
-                className={`text-[11px] font-semibold text-muted ${desktopOnly}`}
+                className={`text-xs font-semibold text-key-label ${desktopOnly}`}
               >
                 {displayLabel}
               </span>

@@ -42,7 +42,7 @@ export default function WeakJamoCard({ overview }: { overview: JamoOverview }) {
       </p>
       <span
         aria-disabled="true"
-        className={`${buttonClasses} cursor-not-allowed border-line bg-sand text-faint`}
+        className={`${buttonClasses} cursor-not-allowed border-line bg-sand text-subtle`}
       >
         Locked
       </span>

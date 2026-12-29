@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Sparkles } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Check } from 'lucide-react'
 import type { HomePlayerData } from '../../application/get-home-player'
 import {
   homeLessonProgress,
@@ -9,20 +8,17 @@ import {
   resolveHomeResume,
   type HomeLessonRef,
 } from '../../domain/home/home-session'
-import { isTypingInputKey } from '../../domain/korean/keymap'
 import type { Progress } from '../../domain/models/progress'
-import VirtualKeyboard from '../typing/VirtualKeyboard'
-import HangulTarget from '../typing/HangulTarget'
+import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
+import TypingStage from '../typing/TypingStage'
+import TypingStats from '../typing/TypingStats'
 import { homeTargetSize } from '../typing/hangul-target-layout'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
-import FingerPlacementGuide from './FingerPlacementGuide'
-import ExerciseHint from './ExerciseHint'
-import { useKeyboardFeedback } from '../typing/keyboard-feedback'
 import { useHomePlayerStore } from './home-player-store'
 import { useHomeServices } from './home-services'
 import { prefetchHangulTargets } from '../typing/prefetch-hangul-targets'
-import { usePressedKeyCodes } from '../typing/usePressedKeyCodes'
-import { useKeyboardSound } from '../typing/useKeyboardSound'
+import { sessionKeystrokes } from '../typing/live-typing-stats'
+import { useCombo } from '../typing/useCombo'
 import {
   useResolvedSoundSettings,
   type SoundSettings,
@@ -61,33 +57,9 @@ const lessonCardLooks = {
 const toProgressMap = (progress: Progress[]) =>
   new Map(progress.map((entry) => [entry.lessonId, entry]))
 
-const comboLook = (combo: number) => {
-  if (combo >= 50)
-    return {
-      className:
-        'border-peach-300 bg-peach-50 text-peach-700 shadow-[0_0_14px_rgba(231,181,57,0.32)]',
-      scale: 1.25,
-    }
-  if (combo >= 20)
-    return {
-      className:
-        'border-rose-200 bg-rose-50 text-rose-500 shadow-[0_0_12px_rgba(224,138,159,0.3)]',
-      scale: 1.2,
-    }
-  if (combo >= 10)
-    return {
-      className: 'border-coral-200 bg-coral-50 text-coral-500',
-      scale: 1.1,
-    }
-  if (combo >= 5)
-    return {
-      className: 'border-mint-200 bg-mint-50 text-mint-600',
-      scale: 1,
-    }
-  return {
-    className: 'border-lavender-300 bg-lavender-100 text-lavender-600',
-    scale: 1,
-  }
+const expectedKeyNow = () => {
+  const current = useHomePlayerStore.getState().session?.currentSession
+  return current?.expectedKeys[current.keyIndex]
 }
 
 // Plays the static Home course (DEC-043). The player owns its session from
@@ -112,7 +84,6 @@ export default function HomePlayer({
     selectUnit,
   } = useHomePlayerStore()
   const { showSuccess } = useSnackbar()
-  const pressedCodes = usePressedKeyCodes()
   // A session left in the store by an earlier visit is not shown; this
   // mount shows only the lesson it opens.
   const [mountGeneration] = useState(
@@ -120,11 +91,6 @@ export default function HomePlayer({
   )
   const opened = generation > mountGeneration
   const soundSettings = useResolvedSoundSettings(settings)
-  const playVirtualKey = useKeyboardSound(
-    soundSettings.soundEnabled,
-    soundSettings.keyboardSoundPack,
-    opened && session?.status === 'typing',
-  )
   const [{ content, initialProgress, initialPending, resume }] = useState(
     () => ({
       content: data.content,
@@ -141,10 +107,7 @@ export default function HomePlayer({
   const [progressByLesson, setProgressByLesson] = useState(initialProgress)
   // Exercises completed on this device that the outbox may not have written.
   const [localDone, setLocalDone] = useState(initialPending)
-  const [nowMs, setNowMs] = useState(0)
-  const [combo, setCombo] = useState(0)
-  const [comboBreak, setComboBreak] = useState(0)
-  const { feedback, previousFeedback, recordAttempt } = useKeyboardFeedback()
+  const { combo, recordComboKey, resetCombo } = useCombo()
 
   useEffect(() => {
     let active = true
@@ -207,37 +170,10 @@ export default function HomePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const sessionStartedAtMs = session?.startedAt.getTime()
-  useEffect(() => {
-    if (sessionStartedAtMs === undefined) return
-    const updateNow = () => setNowMs(Date.now())
-    updateNow()
-    const intervalId = window.setInterval(updateNow, 1000)
-    return () => window.clearInterval(intervalId)
-  }, [sessionStartedAtMs])
-
   const handleKeyPress = useCallback(
     (code: string, shiftKey: boolean) => {
       const current = useHomePlayerStore.getState()
-      const currentSession = current.session?.currentSession
-      const expected = currentSession?.expectedKeys[currentSession.keyIndex]
-      const correct =
-        expected &&
-        expected.code === code &&
-        (!expected.strictShift || expected.shift === shiftKey)
-      recordAttempt(expected, code, shiftKey)
-      if (correct && currentSession) {
-        const completesLesson =
-          currentSession.keyIndex + 1 === currentSession.expectedKeys.length &&
-          current.session &&
-          current.session.currentIndex + 1 === current.session.exercises.length
-        if (completesLesson) {
-          setCombo(0)
-          setComboBreak((count) => count + 1)
-        } else {
-          setCombo((count) => count + 1)
-        }
-      }
+      recordComboKey(current.session, code, shiftKey)
       const { result, finished } = pressKey(code, shiftKey)
       if (!result || !current.lesson) return
       const played = current.lesson
@@ -271,19 +207,16 @@ export default function HomePlayer({
           : `Home course complete · Starting again: ${title}`,
       )
     },
-    [content, lessonById, open, pressKey, recordAttempt, services, showSuccess],
+    [
+      content,
+      lessonById,
+      open,
+      pressKey,
+      recordComboKey,
+      services,
+      showSuccess,
+    ],
   )
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (!isTypingInputKey(event.code)) return
-      event.preventDefault()
-      handleKeyPress(event.code, event.shiftKey)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleKeyPress])
 
   const visibleUnitId = opened
     ? (selectedUnitId ?? unitId ?? content.units[0]?.id)
@@ -294,41 +227,13 @@ export default function HomePlayer({
   const hasLessons = content.units.some(({ lessons }) => lessons.length > 0)
   const nextKey =
     session?.currentSession.expectedKeys[session.currentSession.keyIndex]
-  const acceptedKeystrokes = session
-    ? session.completedResults.reduce(
-        (total, entry) => total + entry.correctKeyCount,
-        0,
-      ) + session.currentSession.keyIndex
-    : 0
-  const rejectedKeystrokes = session
-    ? session.completedResults.reduce(
-        (total, entry) => total + entry.mistakes.length,
-        0,
-      ) + session.currentSession.mistakes.length
-    : 0
-  const elapsedSeconds = session
-    ? Math.max((nowMs - session.startedAt.getTime()) / 1000, 1)
-    : 1
-  const accuracy =
-    acceptedKeystrokes + rejectedKeystrokes === 0
-      ? 0
-      : Math.round(
-          (acceptedKeystrokes / (acceptedKeystrokes + rejectedKeystrokes)) *
-            100,
-        )
-  const wpm = Math.round(acceptedKeystrokes / 5 / (elapsedSeconds / 60))
-  const comboStyle = comboLook(combo)
-  const completedSteps = session?.currentSession.keyIndex ?? 0
-  const totalSteps = session?.currentSession.expectedKeys.length ?? 0
-  const progressPercent =
-    totalSteps === 0 ? 0 : (completedSteps / totalSteps) * 100
   const meaning = active
     ? [active.meaningTh, active.meaningEn].filter(Boolean).join(' : ')
     : ''
 
   return (
     <section
-      className="mt-5 rounded-4xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7 select-none!"
+      className="mt-5 rounded-3xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7 select-none!"
       aria-labelledby="home-player-heading"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -346,108 +251,31 @@ export default function HomePlayer({
       </div>
 
       {active && session && lesson ? (
-        <div className="mt-1">
-          <div className="mt-2 rounded-3xl bg-page-soft p-3 text-center sm:p-4 shadow-soft">
-            <div className="flex min-h-5 flex-wrap justify-end gap-1.5">
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                WPM <strong className="ml-0.5 text-muted">{wpm}</strong>
-              </span>
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                ACC <strong className="ml-0.5 text-muted">{accuracy}%</strong>
-              </span>
-              <motion.span
-                animate={{
-                  scale: [
-                    comboStyle.scale,
-                    comboStyle.scale * 1.12,
-                    comboStyle.scale,
-                  ],
-                }}
-                transition={{ duration: 0.24, ease: 'easeOut' }}
-                className={`relative inline-flex items-center gap-1 overflow-hidden rounded-lg border px-2 py-0.5 text-[10px] font-bold ${comboStyle.className}`}
-              >
-                {comboBreak > 0 && (
-                  <motion.span
-                    key={comboBreak}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-coral-400"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: [0, 0.65, 0] }}
-                    transition={{ duration: 0.42, ease: 'easeOut' }}
-                  />
-                )}
-                <Sparkles aria-hidden="true" size={12} strokeWidth={2.25} />
-                <span className="relative">Combo x{combo}</span>
-              </motion.span>
-
-              {session && lesson && (
-                <span className="rounded-lg border border-line bg-lavender-100 px-2 py-0.5 text-[10px] font-semibold text-lavender-600!">
-                  {Math.min(session.currentIndex + 1, exercises.length)} /{' '}
-                  {exercises.length}
-                </span>
-              )}
-            </div>
-            <HangulTarget
-              session={session.currentSession}
-              className="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
-              size={homeTargetSize(session.currentSession.targetText)}
-            />
-            <div className="mx-auto mt-4 max-w-44 sm:mt-2.25">
-              <p className="text-[10px] font-semibold text-faint">
-                {completedSteps} / {totalSteps} steps
-              </p>
-              <div
-                className="mt-1 h-1 overflow-hidden rounded-full bg-lavender-100"
-                role="progressbar"
-                aria-label="Typing progress"
-                aria-valuemin={0}
-                aria-valuemax={totalSteps}
-                aria-valuenow={completedSteps}
-              >
-                <div
-                  className="h-full rounded-full bg-rose-500 transition-[width] duration-150"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-            <div className="mt-5 grid h-9 grid-rows-2">
-              <div className="h-4 max-w-full truncate text-xs text-faint">
-                {meaning || (
-                  <span className="italic text-ghost">No meaning</span>
-                )}
-              </div>
-              <div className="h-4 max-w-full truncate text-xs italic text-lavender-500">
-                {active.romanization || (
-                  <span className="italic text-ghost">No meaning</span>
-                )}
-              </div>
-            </div>
-          </div>
-          <VirtualKeyboard
-            nextKey={nextKey}
-            feedback={feedback}
-            previousFeedback={previousFeedback}
-            showEnglishKeys
-            opacity={1}
-            onKeyPress={(code, shiftKey) => {
-              playVirtualKey(code)
-              handleKeyPress(code, shiftKey)
-            }}
-            onUtilityKeyPress={playVirtualKey}
-            pressedCodes={pressedCodes}
-            mobileStyle
+        <div className="mt-1 outline-none" data-typing-area tabIndex={-1}>
+          <TypingStage
+            session={session.currentSession}
+            stats={
+              <TypingStats
+                className="min-h-5"
+                startedAt={session.startedAt}
+                keystrokes={sessionKeystrokes(session)}
+                combo={combo}
+                position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
+              />
+            }
+            meaning={meaning}
+            romanization={active.romanization}
+            targetClassName="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
+            targetSize={homeTargetSize(session.currentSession.targetText)}
           />
-          <div className="hidden sm:block">
-            <FingerPlacementGuide
-              nextKey={nextKey}
-              pressedCodes={pressedCodes}
-              hint={active.hint}
-              exerciseId={active.id}
-            />
-          </div>
-          <div className="sm:hidden">
-            <ExerciseHint key={active.id} hint={active.hint} />
-          </div>
+          <TypingKeyboardPanel
+            nextKey={nextKey}
+            getExpectedKey={expectedKeyNow}
+            onKeyPress={handleKeyPress}
+            sound={soundSettings}
+            exerciseId={active.id}
+            hint={active.hint}
+          />
         </div>
       ) : opened || !hasLessons ? (
         <div className="mt-4 rounded-3xl border border-dashed border-line-strong bg-surface/60 p-6 text-center text-sm text-muted">
@@ -504,7 +332,7 @@ export default function HomePlayer({
                   type="button"
                   aria-current={current ? 'true' : undefined}
                   onClick={() => {
-                    setCombo(0)
+                    resetCombo()
                     open({ unitId: visibleUnit.id, lessonId: entry.id })
                   }}
                   className={`flex w-44 shrink-0 flex-col rounded-3xl border bg-card p-4 text-left shadow-card transition hover:-translate-y-0.5 sm:w-auto ${current ? 'border-rose-400 ring-1 ring-rose-400' : look.border}`}

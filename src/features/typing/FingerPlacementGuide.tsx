@@ -153,7 +153,7 @@ function HandSilhouette({
         {side === 'left' ? 'Left Hand' : 'Right Hand'}
       </p>
       <p
-        className={`rounded-full px-3 py-1 text-[10px] font-semibold ${activeFinger ? 'bg-mint-100 text-mint-900' : 'bg-lavender-100 text-faint'}`}
+        className={`rounded-full px-3 py-1 text-xs font-semibold ${activeFinger ? 'bg-mint-100 text-mint-900' : 'bg-lavender-100 text-subtle'}`}
       >
         {activeFinger ?? 'Ready'}
       </p>
@@ -219,7 +219,7 @@ export default function FingerPlacementGuide({
                         specialKeyLabels.has(key) ? (
                           <span
                             key={key}
-                            className="rounded-md bg-lavender-200 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-lavender-700"
+                            className="rounded-md bg-lavender-200 px-1.5 py-0.5 text-xs font-semibold leading-4 text-lavender-700"
                           >
                             {key}
                           </span>

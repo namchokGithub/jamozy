@@ -5,15 +5,11 @@ import type {
   OnePageQueueExercise,
 } from '../../application/get-one-page-learning-path'
 import type { ExerciseResult } from '../../domain/korean/lesson-session'
-import { isTypingInputKey } from '../../domain/korean/keymap'
 import type { CourseListLoaderData } from '../course/CourseListPage.loader'
-import VirtualKeyboard from '../typing/VirtualKeyboard'
-import HangulTarget from '../typing/HangulTarget'
-import FingerPlacementGuide from './FingerPlacementGuide'
-import { useKeyboardFeedback } from '../typing/keyboard-feedback'
+import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
+import TypingStage from '../typing/TypingStage'
+import TypingStats from '../typing/TypingStats'
 import { useOnePagePlayerStore } from './one-page-player-store'
-import { usePressedKeyCodes } from '../typing/usePressedKeyCodes'
-import { useKeyboardSound } from '../typing/useKeyboardSound'
 import {
   useResolvedSoundSettings,
   type SoundSettings,
@@ -37,11 +33,15 @@ type PendingCheckpoint =
 // remain (DEC-042).
 const REFILL_THRESHOLD = 3
 
+const expectedKeyNow = () => {
+  const current = useOnePagePlayerStore.getState().session?.currentSession
+  return current?.expectedKeys[current.keyIndex]
+}
+
 export default function OnePageLearningPlayer({
   learningPath,
   settings,
 }: OnePageLearningPlayerProps) {
-  const pressedCodes = usePressedKeyCodes()
   const {
     entries,
     session,
@@ -54,11 +54,6 @@ export default function OnePageLearningPlayer({
     pressKey,
   } = useOnePagePlayerStore()
   const soundSettings = useResolvedSoundSettings(settings)
-  const playVirtualKey = useKeyboardSound(
-    soundSettings.soundEnabled,
-    soundSettings.keyboardSoundPack,
-    session?.status === 'typing',
-  )
   const fetcher = useFetcher<{ onePageCheckpointed?: boolean }>()
   const refill = useFetcher<CourseListLoaderData>()
   // The player owns its queue from mount on; later loader data for the same
@@ -73,9 +68,6 @@ export default function OnePageLearningPlayer({
   const requestedTail = useRef<OnePageQueueExercise | null>(null)
   const handledRefill = useRef(refill.data)
   const [checkpointVersion, setCheckpointVersion] = useState(0)
-  const [nowMs, setNowMs] = useState(0)
-  const { feedback, previousFeedback, recordAttempt } = useKeyboardFeedback()
-  const sessionStartedAtMs = session?.startedAt.getTime()
 
   useEffect(() => {
     start(initialPath.queue)
@@ -91,23 +83,8 @@ export default function OnePageLearningPlayer({
     }
   }, [courseId, initialPath, start])
 
-  useEffect(() => {
-    if (sessionStartedAtMs === undefined) return
-    const updateNow = () => setNowMs(Date.now())
-    updateNow()
-    const intervalId = window.setInterval(updateNow, 1000)
-    return () => window.clearInterval(intervalId)
-  }, [sessionStartedAtMs])
-
   const handleKeyPress = useCallback(
     (code: string, shiftKey: boolean) => {
-      const currentSession =
-        useOnePagePlayerStore.getState().session?.currentSession
-      recordAttempt(
-        currentSession?.expectedKeys[currentSession.keyIndex],
-        code,
-        shiftKey,
-      )
       const completed = pressKey(code, shiftKey)
       if (!completed || !courseId) return
       pendingCheckpoints.current.push({
@@ -118,19 +95,8 @@ export default function OnePageLearningPlayer({
       })
       setCheckpointVersion((version) => version + 1)
     },
-    [courseId, pressKey, recordAttempt],
+    [courseId, pressKey],
   )
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (!isTypingInputKey(event.code)) return
-      event.preventDefault()
-      handleKeyPress(event.code, event.shiftKey)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleKeyPress])
 
   useEffect(() => {
     if (
@@ -199,32 +165,13 @@ export default function OnePageLearningPlayer({
   const finished = !session || (session.status === 'completed' && exhausted)
   const nextKey =
     session?.currentSession.expectedKeys[session.currentSession.keyIndex]
-  const acceptedKeystrokes =
-    completedAcceptedKeystrokes + (session?.currentSession.keyIndex ?? 0)
-  const rejectedKeystrokes =
-    completedRejectedKeystrokes + (session?.currentSession.mistakes.length ?? 0)
-  const elapsedSeconds = session
-    ? Math.max((nowMs - session.startedAt.getTime()) / 1000, 1)
-    : 1
-  const accuracy =
-    acceptedKeystrokes + rejectedKeystrokes === 0
-      ? 0
-      : Math.round(
-          (acceptedKeystrokes / (acceptedKeystrokes + rejectedKeystrokes)) *
-            100,
-        )
-  const wpm = Math.round(acceptedKeystrokes / 5 / (elapsedSeconds / 60))
-  const completedSteps = session?.currentSession.keyIndex ?? 0
-  const totalSteps = session?.currentSession.expectedKeys.length ?? 0
-  const progressPercent =
-    totalSteps === 0 ? 0 : (completedSteps / totalSteps) * 100
   const meaning = [active?.exercise.meaningTh, active?.exercise.meaningEn]
     .filter((value): value is string => Boolean(value?.trim()))
     .join(' : ')
 
   return (
     <section
-      className="mt-2 rounded-4xl border border-lavender-300 bg-card p-5 shadow-panel select-none! sm:p-7"
+      className="mt-2 rounded-3xl border border-lavender-300 bg-card p-5 shadow-panel select-none! sm:p-7"
       aria-labelledby="one-page-player-heading"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -257,73 +204,37 @@ export default function OnePageLearningPlayer({
       </nav>
 
       {active && session && !finished ? (
-        <div className="mt-4">
+        <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
           <p className="text-sm font-semibold text-coral-600">
             {active.lesson.title}
           </p>
-          <div className="mt-2 rounded-3xl bg-page-soft p-4 text-center shadow-soft">
-            <div className="flex h-5 justify-end gap-1.5">
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                WPM <strong className="ml-0.5 text-muted">{wpm}</strong>
-              </span>
-              <span className="rounded-lg border border-line bg-card px-2 py-0.5 text-[10px] font-semibold text-faint">
-                ACC <strong className="ml-0.5 text-muted">{accuracy}%</strong>
-              </span>
-            </div>
-            <HangulTarget
-              session={session.currentSession}
-              className="mt-1 origin-center scale-120 text-4xl font-bold tracking-wide sm:text-5xl"
-            />
-            <div className="mx-auto mt-3 max-w-44">
-              <p className="text-[10px] font-semibold text-faint">
-                {completedSteps} / {totalSteps} steps
-              </p>
-              <div
-                className="mt-1 h-1 overflow-hidden rounded-full bg-lavender-100"
-                role="progressbar"
-                aria-label="Typing progress"
-                aria-valuemin={0}
-                aria-valuemax={totalSteps}
-                aria-valuenow={completedSteps}
-              >
-                <div
-                  className="h-full rounded-full bg-rose-500 transition-[width] duration-150"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-            <div className="mt-5 grid h-9 grid-rows-2">
-              <div className="h-4 max-w-full truncate text-xs text-faint">
-                {meaning || (
-                  <span className="italic text-ghost">No meaning</span>
-                )}
-              </div>
-              <div className="h-4 max-w-full truncate text-xs italic text-lavender-500">
-                {active.exercise.romanization || (
-                  <span className="italic text-ghost">No romanization</span>
-                )}
-              </div>
-            </div>
-            {/* <p className="mt-4 text-xs text-faint">Typed: {getComposedText(session.currentSession)}</p> */}
-          </div>
-          <VirtualKeyboard
-            nextKey={nextKey}
-            feedback={feedback}
-            previousFeedback={previousFeedback}
-            showEnglishKeys
-            opacity={1}
-            onKeyPress={(code, shiftKey) => {
-              playVirtualKey(code)
-              handleKeyPress(code, shiftKey)
-            }}
-            onUtilityKeyPress={playVirtualKey}
-            pressedCodes={pressedCodes}
+          <TypingStage
+            session={session.currentSession}
+            stats={
+              <TypingStats
+                className="min-h-5"
+                startedAt={session.startedAt}
+                keystrokes={{
+                  accepted:
+                    completedAcceptedKeystrokes +
+                    session.currentSession.keyIndex,
+                  rejected:
+                    completedRejectedKeystrokes +
+                    session.currentSession.mistakes.length,
+                }}
+              />
+            }
+            meaning={meaning}
+            romanization={active.exercise.romanization}
+            targetClassName="mt-1 origin-center scale-120 text-4xl font-bold tracking-wide sm:text-5xl"
           />
-          <FingerPlacementGuide
+          <TypingKeyboardPanel
             nextKey={nextKey}
-            pressedCodes={pressedCodes}
-            hint={active.exercise.hint}
+            getExpectedKey={expectedKeyNow}
+            onKeyPress={handleKeyPress}
+            sound={soundSettings}
             exerciseId={active.exercise.id}
+            hint={active.exercise.hint}
           />
         </div>
       ) : (

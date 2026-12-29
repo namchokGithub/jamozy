@@ -104,7 +104,7 @@ export default function CourseListPage() {
           </Await>
         </Suspense>
 
-        <section className="relative mt-5 overflow-hidden rounded-4xl border border-line-soft bg-card px-6 py-8 shadow-panel sm:px-10 sm:py-11 select-none!">
+        <section className="relative mt-5 overflow-hidden rounded-3xl border border-line-soft bg-card px-6 py-8 shadow-panel sm:px-10 sm:py-11 select-none!">
           <div
             className="absolute -right-10 -top-12 h-52 w-52 rounded-full bg-peach-100/50"
             aria-hidden="true"

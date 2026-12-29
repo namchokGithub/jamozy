@@ -42,7 +42,9 @@ export default function LessonResult({
               key={label}
               className="flex flex-col-reverse rounded-2xl bg-page-soft px-4 py-3"
             >
-              <dt className="mt-1 text-xs font-semibold text-faint">{label}</dt>{' '}
+              <dt className="mt-1 text-xs font-semibold text-subtle">
+                {label}
+              </dt>{' '}
               <dd className="text-2xl font-bold tracking-tight text-ink">
                 {value}
               </dd>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { useLessonSessionStore } from '../typing/lesson-session-store'
 import {
@@ -9,15 +9,10 @@ import {
   reviewSessionBody,
   type CompletedTypingSession,
 } from './review-session-body'
-import { isTypingInputKey } from '../../domain/korean/keymap'
-import VirtualKeyboard from '../typing/VirtualKeyboard'
 import HangulTarget from '../typing/HangulTarget'
-import FingerPlacementGuide from '../home/FingerPlacementGuide'
-import { useKeyboardFeedback } from '../typing/keyboard-feedback'
+import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
 import { Button } from '../../components/ui/Button'
 import type { UserSettings } from '../../domain/models/user-profile'
-import { usePressedKeyCodes } from '../typing/usePressedKeyCodes'
-import { useKeyboardSound } from '../typing/useKeyboardSound'
 
 type KeyboardSettings = Pick<
   UserSettings,
@@ -39,6 +34,11 @@ interface ReviewTypingSessionProps<Outcome> {
   buildBody?: (completed: CompletedTypingSession) => Record<string, unknown>
 }
 
+const expectedKeyNow = () => {
+  const current = useLessonSessionStore.getState().session?.currentSession
+  return current?.expectedKeys[current.keyIndex]
+}
+
 // Shared by Review and Weak Jamo practice (DEC-051).
 export default function ReviewTypingSession<Outcome extends object>({
   exercises,
@@ -46,18 +46,11 @@ export default function ReviewTypingSession<Outcome extends object>({
   keyboardSettings = defaultKeyboardSettings,
   buildBody = reviewSessionBody,
 }: ReviewTypingSessionProps<Outcome>) {
-  const pressedCodes = usePressedKeyCodes()
   const { session, start, pressKey, generation, submissionId } =
     useLessonSessionStore()
-  const playVirtualKey = useKeyboardSound(
-    keyboardSettings.soundEnabled,
-    keyboardSettings.keyboardSoundPack,
-    session?.status === 'typing',
-  )
   const fetcher = useFetcher<Outcome | { error: string }>()
   const completedRef = useRef<CompletedTypingSession | null>(null)
   const [body, setBody] = useState<Record<string, unknown> | null>(null)
-  const { feedback, previousFeedback, recordAttempt } = useKeyboardFeedback()
   const hasStarted = useRef(false)
   const hasSubmitted = useRef(false)
   // See LessonTypingSession.tsx / DEC-018 for why this needs to be a
@@ -74,32 +67,6 @@ export default function ReviewTypingSession<Outcome extends object>({
       exercises.map(({ id, targetText }) => ({ id, targetText })),
     )
   }, [exercises, start])
-
-  const handleKeyPress = useCallback(
-    (code: string, shiftKey: boolean) => {
-      const currentSession =
-        useLessonSessionStore.getState().session?.currentSession
-      recordAttempt(
-        currentSession?.expectedKeys[currentSession.keyIndex],
-        code,
-        shiftKey,
-      )
-      pressKey(code, shiftKey)
-    },
-    [pressKey, recordAttempt],
-  )
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (!isTypingInputKey(event.code)) return
-      event.preventDefault()
-      handleKeyPress(event.code, event.shiftKey)
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyPress])
 
   useEffect(() => {
     if (generation !== myGenerationRef.current) {
@@ -168,12 +135,15 @@ export default function ReviewTypingSession<Outcome extends object>({
   }
 
   const progress = getLessonProgress(session)
-  // const composed = getComposedText(session.currentSession)
   const nextKey =
     session.currentSession.expectedKeys[session.currentSession.keyIndex]
 
   return (
-    <div className="mt-5 rounded-3xl border border-line bg-card p-3 shadow-sm sm:p-5">
+    <div
+      className="mt-5 rounded-3xl border border-line bg-card p-3 shadow-sm outline-none sm:p-5"
+      data-typing-area
+      tabIndex={-1}
+    >
       <p className="text-sm font-semibold text-coral-600">
         {progress.current} / {progress.total}
       </p>
@@ -184,33 +154,14 @@ export default function ReviewTypingSession<Outcome extends object>({
         size="compact"
       />
 
-      {/* <p className="mt-2 text-sm text-muted">Typed: {composed}</p> */}
-      {keyboardSettings.showKeyboard && (
-        <>
-          <VirtualKeyboard
-            nextKey={nextKey}
-            feedback={feedback}
-            previousFeedback={previousFeedback}
-            showEnglishKeys={keyboardSettings.showEnglishKeys}
-            // Keyboard opacity is on hold: the setting stays stored but is
-            // not offered, so the guide is always fully visible, as on Home.
-            opacity={1}
-            onKeyPress={(code, shiftKey) => {
-              playVirtualKey(code)
-              handleKeyPress(code, shiftKey)
-            }}
-            onUtilityKeyPress={playVirtualKey}
-            pressedCodes={pressedCodes}
-            mobileStyle
-          />
-          <div className="hidden sm:block">
-            <FingerPlacementGuide
-              nextKey={nextKey}
-              pressedCodes={pressedCodes}
-            />
-          </div>
-        </>
-      )}
+      <TypingKeyboardPanel
+        nextKey={nextKey}
+        getExpectedKey={expectedKeyNow}
+        onKeyPress={pressKey}
+        sound={keyboardSettings}
+        showKeyboard={keyboardSettings.showKeyboard}
+        showEnglishKeys={keyboardSettings.showEnglishKeys}
+      />
     </div>
   )
 }

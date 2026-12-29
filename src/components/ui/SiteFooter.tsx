@@ -35,7 +35,7 @@ export function SiteFooter() {
           aria-labelledby="footer-about-heading"
           className="mx-auto max-w-4xl"
         >
-          <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-coral-600">
+          <p className="text-xs font-semibold tracking-[0.16em] text-coral-600">
             A LITTLE MORE ABOUT JAMOZY
           </p>
           <h2

@@ -1,12 +1,11 @@
 import type { HTMLAttributes, PropsWithChildren } from 'react'
 
-interface CardProps
-  extends PropsWithChildren, HTMLAttributes<HTMLDivElement> {
+interface CardProps extends PropsWithChildren, HTMLAttributes<HTMLDivElement> {
   tone?: 'default' | 'peach' | 'sage' | 'lilac'
 }
 
 const toneClasses = {
-  default: 'border-line bg-card/85',
+  default: 'border-line-soft bg-card',
   peach: 'border-coral-200 bg-coral-50',
   sage: 'border-mint-200 bg-mint-50',
   lilac: 'border-lavender-200 bg-lavender-50',

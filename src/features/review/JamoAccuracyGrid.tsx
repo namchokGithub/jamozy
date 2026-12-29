@@ -7,7 +7,7 @@ import {
 } from '../../domain/practice/jamo-grid'
 
 const toneClasses: Record<JamoTone, string> = {
-  none: 'border-line bg-sand text-faint',
+  none: 'border-line bg-sand text-subtle',
   pending: 'border-line bg-sand text-muted',
   weak: 'border-coral-200 bg-coral-50 text-danger',
   fair: 'border-peach-100 bg-peach-50 text-peach-700',
@@ -32,7 +32,7 @@ function Cell({ cell, drillable }: { cell: JamoCell; drillable: boolean }) {
   const content = (
     <>
       <span className="text-lg font-semibold">{cell.jamo}</span>
-      <span className="text-[11px]">
+      <span className="text-xs">
         {cell.accuracy === null ? '–' : `${cell.accuracy}%`}
       </span>
     </>

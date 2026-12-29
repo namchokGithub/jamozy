@@ -6,6 +6,10 @@ import { homeServices, router } from './app/router'
 import { HomeServicesProvider } from './features/home/home-services'
 import { SnackbarProvider } from './components/ui/SnackbarProvider'
 
+// The font rules are large, so they never hold up the first paint. If they fail
+// to load, the system font stays.
+void import('./fonts').catch(() => undefined)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SnackbarProvider>

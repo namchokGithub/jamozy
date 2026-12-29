@@ -161,6 +161,16 @@ describe('HomePlayer', () => {
     expect(playSound).toHaveBeenCalledWith('press/GENERIC_R2')
   })
 
+  it('leaves letters typed into another field on the page alone', () => {
+    setup()
+    const field = document.body.appendChild(document.createElement('input'))
+    // fireEvent returns false when a handler blocked the browser's default.
+    expect(fireEvent.keyDown(field, { code: 'KeyR' })).toBe(true)
+    const typing = useHomePlayerStore.getState().session?.currentSession
+    expect(typing).toMatchObject({ keyIndex: 0, mistakes: [] })
+    field.remove()
+  })
+
   it('opens the resume lesson and saves it as the resume point', async () => {
     const { services } = setup({ resume: { unitId: 'u1', lessonId: 'l2' } })
 

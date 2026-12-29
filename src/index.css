@@ -10,8 +10,14 @@
  * `static` keeps every variable on :root so inline styles can use them.
  */
 @theme static {
+  /* Loaded in the background by main.tsx; the system font shows until then. */
+  --font-sans:
+    'Noto Sans KR', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+
   /* Surfaces */
   --color-page: #fffaf1;
+  --color-page-soft: #fbf6ee;
   --color-cream-soft: #fffaf6;
   --color-card: #fffdf9;
   --color-sand: #f7f2ec;
@@ -28,8 +34,8 @@
   --color-ink: #253247;
   --color-ink-soft: #39465b;
   --color-ink-muted: #596579;
-  --color-muted: #667085;
-  --color-subtle: #7c8795;
+  --color-muted: #5f6a7e;
+  --color-subtle: #646f80;
   --color-faint: #98a2b3;
   --color-ghost: #e4e2df;
 
@@ -40,7 +46,7 @@
   --color-lavender-300: #d9d1ed;
   --color-lavender-400: #c8b9e7;
   --color-lavender-500: #9d8bc8;
-  --color-lavender-600: #7863a8;
+  --color-lavender-600: #6f5a9e;
   --color-lavender-700: #5c4b88;
 
   /* Mint */
@@ -90,9 +96,10 @@
   --color-primary-hover: #8d4c43;
   --color-on-primary: #ffffff;
   --color-hand: #dce4f1;
-  --color-glyph-correct: #20b981;
-  --color-glyph-current: #c84f82;
-  --color-glyph-pending: #c7c3bc;
+  --color-glyph-correct: #2f7a62;
+  --color-glyph-current: #b83c71;
+  --color-glyph-pending: #8a8378;
+  --color-key-label: #6b6259;
 }
 
 /* Warm shadows; dark theme swaps them for neutral ones. */
@@ -124,6 +131,7 @@
   color-scheme: dark;
 
   --color-page: #171a1f;
+  --color-page-soft: #1c2026;
   --color-cream-soft: #1c2026;
   --color-card: #20242b;
   --color-sand: #262b33;
@@ -138,8 +146,8 @@
   --color-ink: #f3f5f7;
   --color-ink-soft: #d8dee7;
   --color-ink-muted: #b5beca;
-  --color-muted: #9aa4b2;
-  --color-subtle: #7f8997;
+  --color-muted: #a5aebb;
+  --color-subtle: #9aa4b2;
   --color-faint: #697382;
   --color-ghost: #343941;
 
@@ -194,7 +202,8 @@
   --color-hand: #3a4352;
   --color-glyph-correct: #74bda4;
   --color-glyph-current: #e19ab7;
-  --color-glyph-pending: #4a515c;
+  --color-glyph-pending: #7a8492;
+  --color-key-label: #a3adba;
 
   --shadow-panel: 0 20px 55px -35px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 14px 35px -28px rgba(0, 0, 0, 0.8);
