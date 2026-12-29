@@ -22,6 +22,7 @@ import {
   updateWorkspacePreferences,
   useWorkspacePreferences,
 } from '../typing/workspace-preferences'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { Modal } from '../../components/ui/Modal'
 import LessonNavigator from './LessonNavigator'
 import { useIsDesktop } from './useIsDesktop'
@@ -366,11 +367,13 @@ export default function HomePlayer({
               hint={active.hint}
             />
           </div>
-        ) : opened || !hasLessons ? (
+        ) : !hasLessons ? (
+          <EmptyState>
+            <p>New lessons are on their way.</p>
+          </EmptyState>
+        ) : opened ? (
           <div className="rounded-3xl bg-card p-6 text-center text-sm text-muted shadow-card">
-            {hasLessons
-              ? 'Pick a lesson to start.'
-              : 'New lessons are on their way.'}
+            Pick a lesson to start.
           </div>
         ) : null}
       </div>

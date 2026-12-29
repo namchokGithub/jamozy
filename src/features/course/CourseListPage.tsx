@@ -3,7 +3,6 @@ import { Await, Link, useFetcher, useLoaderData } from 'react-router'
 import {
   ArrowUpRight,
   BookOpen,
-  Flower2,
   Settings,
   Sparkles,
   UserRound,
@@ -12,10 +11,11 @@ import {
 } from 'lucide-react'
 import type { CourseListLoaderData } from './CourseListPage.loader'
 import type { Course } from '../../domain/models/course'
-import mascot from '../../assets/jamozy-mascot.png'
 import { AppHeader } from '../../components/ui/AppHeader'
 import { AuthModal } from '../auth/AuthModal'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Mascot } from '../../components/ui/Mascot'
 import { useSnackbar } from '../../components/ui/SnackbarProvider'
 import OnePageLearningPlayer from '../home/OnePageLearningPlayer'
 import HomePlayer from '../home/HomePlayer'
@@ -117,11 +117,7 @@ export default function CourseListPage() {
             </p>
           </div>
 
-          <img
-            src={mascot}
-            alt=""
-            className="pointer-events-none absolute -bottom-5 right-6 hidden w-36 rotate-6 sm:block"
-          />
+          <Mascot className="pointer-events-none absolute right-6 -bottom-5 hidden w-36 rotate-6 sm:block" />
         </section>
 
         <Suspense fallback={<LearningPathPlaceholder />}>
@@ -388,20 +384,10 @@ function LearningPathSection({
         </div>
 
         {courses.length === 0 ? (
-          <div className="mt-5 rounded-3xl border border-dashed border-line-strong bg-surface/60 px-6 py-10 text-center">
-            <Flower2
-              className="mx-auto text-coral-300"
-              aria-hidden="true"
-              size={28}
-            />
-            <p className="mt-3 font-semibold text-ink-soft">
-              Your courses will bloom here.
-            </p>
-            <p className="mt-1 text-sm text-muted">No courses yet.</p>
-            <p className="mt-1 text-sm text-muted">
-              Check back soon for your next lesson.
-            </p>
-          </div>
+          <EmptyState className="mt-5" title="Your courses will bloom here.">
+            <p>No courses yet.</p>
+            <p>Check back soon for your next lesson.</p>
+          </EmptyState>
         ) : (
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course, index) => (

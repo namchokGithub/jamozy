@@ -2,6 +2,7 @@ import { Link, useRouteError } from 'react-router'
 import { NotFoundError } from '../domain/errors'
 import { UnauthorizedError } from '../features/admin/AdminGuard.loader'
 import { Card } from '../components/ui/Card'
+import { Mascot } from '../components/ui/Mascot'
 import { PageSurface } from '../components/ui/PageSurface'
 
 export default function RouteError() {
@@ -17,11 +18,7 @@ export default function RouteError() {
   return (
     <PageSurface contentClassName="max-w-lg">
       <Card className="mt-16 text-center">
-        <img
-          src="/templates/jamozy-simplified.png"
-          alt=""
-          className="mx-auto h-20 w-20 object-contain"
-        />
+        <Mascot className="mx-auto w-24" />
         <h1 className="mt-4 text-xl font-bold">
           {unauthorized ? 'Unauthorized' : 'Something went wrong'}
         </h1>

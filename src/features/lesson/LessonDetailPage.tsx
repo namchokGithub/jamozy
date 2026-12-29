@@ -7,6 +7,7 @@ import LessonTypingSession, {
 import LessonResult from './LessonResult'
 import { formatExerciseMeaning } from './format-exercise-meaning'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
@@ -136,7 +137,9 @@ function LessonDetailContent({
       </PageHeading>
 
       {lesson.exercises.length === 0 ? (
-        <p className="mt-6 text-sm text-subtle">No exercises yet.</p>
+        <EmptyState className="mt-6">
+          <p>No exercises yet.</p>
+        </EmptyState>
       ) : (
         <>
           <ul className="mt-6 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card">

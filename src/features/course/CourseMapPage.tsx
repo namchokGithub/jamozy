@@ -11,6 +11,7 @@ import type { CourseMapLoaderData } from './CourseMapPage.loader'
 import type { CourseMapUnit } from '../../application/get-course'
 import type { LessonProgressStatus } from '../../domain/models/progress'
 import { AppHeader } from '../../components/ui/AppHeader'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { PageSurface } from '../../components/ui/PageSurface'
 
@@ -200,10 +201,9 @@ export default function CourseMapPage() {
         )}
       </PageHeading>
       {units.length === 0 ? (
-        <div className="mt-6 rounded-3xl bg-card p-6 text-center shadow-card">
-          <p className="font-bold">Your next unit will bloom here.</p>
-          <p className="mt-1 text-sm text-muted">No units yet.</p>
-        </div>
+        <EmptyState className="mt-6" title="Your next unit will bloom here.">
+          <p>No units yet.</p>
+        </EmptyState>
       ) : (
         <ol className="mt-6">
           {units.map((unit, index) => (

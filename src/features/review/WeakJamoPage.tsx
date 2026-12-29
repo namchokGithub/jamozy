@@ -5,6 +5,7 @@ import ReviewTypingSession from './ReviewTypingSession'
 import type { CompletedTypingSession } from './review-session-body'
 import type { SubmitWeakJamoSessionOutcome } from '../../application/submit-weak-jamo-session'
 import { Button } from '../../components/ui/Button'
+import { Mascot } from '../../components/ui/Mascot'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
@@ -71,7 +72,11 @@ function WeakJamoRound() {
     return (
       <PageSurface contentClassName="max-w-5xl">
         {nav}
-        <PageHeading eyebrow="NICE WORK" title="Practice complete!">
+        <PageHeading
+          eyebrow="NICE WORK"
+          title="Practice complete!"
+          aside={<Mascot className="w-20 shrink-0 sm:w-28" />}
+        >
           <p className="mt-2 text-muted">
             {finished.outcome.correctCount} correct,{' '}
             {finished.outcome.needsPracticeCount} need more practice

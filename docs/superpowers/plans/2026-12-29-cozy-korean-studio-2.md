@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are committed. U4 to U9 are committed. U10 is implemented and uncommitted; it waits for the user's visual review. U11 is next.
+**Status:** Approved. U1 to U3 are committed. U1 to U10 are committed. U11 is implemented and uncommitted. All units are built; the final review in section 5 is left.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -48,6 +48,12 @@
 - Pages and sheets animate in but not out. Typing is ignored while a sheet is open, so a closing animation would swallow the first keys, and a page exit would delay navigation.
 - The header stays still between pages; only the content below it moves.
 - `Modal` and the notices are shared with Admin, so Admin gets their entrance too.
+
+**Changes from the plan while building U11:**
+
+- The Home level-up notice has no mascot, because it appears while the next lesson is being typed. The lesson result has it.
+- The mascot is a 22 KB WebP at 432px. `jamozy-mascot.png` stays as its source and is no longer served.
+- Not found and error pages use the same small image instead of a 930 KB one.
 
 ## 1. What the review found
 
@@ -257,9 +263,9 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U11: Mascot (P3)
 
-- [ ] Use the existing mascot in the banner, empty states, results, and level up. It never appears beside active typing.
-- [ ] Serve a resized image. The current mascot file is 760 KB and is shown at 224px at most.
-- [ ] **Check:** the mascot is decorative for screen readers and still with reduced motion.
+- [x] Use the existing mascot in the banner, empty states, results, and level up. It never appears beside active typing.
+- [x] Serve a resized image. The current mascot file is 760 KB and is shown at 224px at most.
+- [x] **Check:** the mascot is decorative for screen readers and still with reduced motion.
 
 ## 5. Final review by the user
 

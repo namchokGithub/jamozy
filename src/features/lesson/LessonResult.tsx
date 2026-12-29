@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import type { LessonCompletion } from './LessonTypingSession'
 import { Button } from '../../components/ui/Button'
+import { Mascot } from '../../components/ui/Mascot'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { useCountUp } from '../../components/ui/useCountUp'
 
@@ -32,7 +33,15 @@ export default function LessonResult({
 
   return (
     <>
-      <PageHeading eyebrow="NICE WORK" title="Lesson complete!">
+      <PageHeading
+        eyebrow="NICE WORK"
+        title="Lesson complete!"
+        aside={
+          <Mascot
+            className={`w-20 shrink-0 sm:w-28 ${outcome.leveledUp ? 'pop' : ''}`}
+          />
+        }
+      >
         <div className="mt-2 flex min-h-7 flex-wrap items-center gap-3">
           <p className="text-muted">
             {/* Screen readers get the final number, not the count. */}

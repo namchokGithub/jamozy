@@ -7,6 +7,8 @@ import WeakJamoCard from './WeakJamoCard'
 import type { SubmitReviewSessionOutcome } from '../../application/submit-review-session'
 import { formatExerciseMeaning } from '../lesson/format-exercise-meaning'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Mascot } from '../../components/ui/Mascot'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { AppHeader } from '../../components/ui/AppHeader'
 import { PageSurface } from '../../components/ui/PageSurface'
@@ -27,7 +29,11 @@ export default function ReviewPage() {
     return (
       <PageSurface contentClassName="max-w-5xl">
         {nav}
-        <PageHeading eyebrow="NICE WORK" title="Review complete!">
+        <PageHeading
+          eyebrow="NICE WORK"
+          title="Review complete!"
+          aside={<Mascot className="w-20 shrink-0 sm:w-28" />}
+        >
           <p className="mt-2 text-muted">
             {outcome.correctCount} correct, {outcome.needsPracticeCount} need
             more practice
@@ -70,10 +76,12 @@ export default function ReviewPage() {
       )}
 
       {items.length === 0 ? (
-        <p className="mt-6 text-sm text-subtle">
-          Mistyped words are added to your Review queue and become available
-          when due.
-        </p>
+        <EmptyState className="mt-6" title="Nothing to review right now.">
+          <p>
+            Mistyped words are added to your Review queue and become available
+            when due.
+          </p>
+        </EmptyState>
       ) : (
         <>
           <ul className="mt-6 divide-y divide-line-soft rounded-3xl bg-card px-5 shadow-card">

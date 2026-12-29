@@ -7,6 +7,7 @@ import type {
 import type { ExerciseResult } from '../../domain/korean/lesson-session'
 import type { CourseListLoaderData } from '../course/CourseListPage.loader'
 import TypingKeyboardPanel from '../typing/TypingKeyboardPanel'
+import { EmptyState } from '../../components/ui/EmptyState'
 import TypingStage from '../typing/TypingStage'
 import TypingStats from '../typing/TypingStats'
 import { useOnePagePlayerStore } from './one-page-player-store'
@@ -245,10 +246,12 @@ export default function OnePageLearningPlayer({
           />
         </div>
       ) : (
-        <div className="mt-6 rounded-3xl border border-dashed border-line-strong bg-surface/60 p-6 text-center text-sm text-muted">
-          This course is complete. Choose another course or revisit a lesson
-          below.
-        </div>
+        <EmptyState className="mt-6">
+          <p>
+            This course is complete. Choose another course or revisit a lesson
+            below.
+          </p>
+        </EmptyState>
       )}
     </section>
   )
