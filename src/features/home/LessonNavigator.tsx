@@ -80,7 +80,7 @@ export default memo(function LessonNavigator({
   return (
     <nav
       aria-label="Lessons"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <ul ref={listRef} className="space-y-1 p-1">
         {units.map((unit) => {

@@ -72,7 +72,7 @@ The `ui-ux-pro-max` design-system match (indigo palette, testimonial landing pag
 
 The hand symbols above stand for the existing SVG hands. The UI uses SVG and Lucide icons, never emoji.
 
-- Content width grows from `max-w-5xl` to `max-w-7xl`. The sidebar is 272px, collapses to a 56px rail, and scrolls inside itself.
+- Content width grows from `max-w-5xl` to `max-w-7xl`. The sidebar is 272px, scrolls inside itself without a visible scrollbar. Collapsed, it disappears, the practice area takes the full width, and the button to reopen it sits beside the lesson title.
 - Height budget at 1280×720: 16 padding + 56 header + 16 gap + 264 stage + 12 gap + 244 keyboard + 8 gap + 56 hand strip = 672px. The practice area fits without scrolling.
 - One surface level: the page, then flat modules on it. No card inside a card. Borders stay only on inputs, focus, and selected states.
 

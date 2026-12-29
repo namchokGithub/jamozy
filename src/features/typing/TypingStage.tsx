@@ -6,6 +6,8 @@ import type { HangulTargetSize } from './hangul-target-layout'
 interface TypingStageProps {
   /** Names the lesson beside the live stats. */
   title?: string
+  /** A control shown before the title. */
+  leading?: ReactNode
   session: TypingSessionState
   stats: ReactNode
   meaning: string
@@ -17,6 +19,7 @@ interface TypingStageProps {
 /** Home's practice card: live stats, the Hangul target, steps, and meaning. */
 export default function TypingStage({
   title,
+  leading,
   session,
   stats,
   meaning,
@@ -32,6 +35,7 @@ export default function TypingStage({
   return (
     <div className="rounded-3xl bg-card p-3 text-center shadow-card sm:p-4">
       <div className="flex items-center justify-end gap-3">
+        {leading}
         {title && (
           <p className="min-w-0 flex-1 truncate text-left text-sm font-bold text-ink-muted">
             {title}

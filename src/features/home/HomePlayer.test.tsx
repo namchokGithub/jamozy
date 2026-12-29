@@ -192,7 +192,9 @@ describe('HomePlayer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide lesson list' }))
     expect(screen.queryByRole('button', { name: /First/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show lesson list' }))
+    const show = screen.getByRole('button', { name: 'Show lesson list' })
+    expect(show).toHaveFocus()
+    fireEvent.click(show)
 
     expect(lessonCard('First')).toBeInTheDocument()
     expect(useHomePlayerStore.getState().session).toBe(session)

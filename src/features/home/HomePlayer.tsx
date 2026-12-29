@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ListTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { HomePlayerData } from '../../application/get-home-player'
 import {
@@ -93,6 +93,15 @@ export default function HomePlayer({
   const isDesktop = useIsDesktop()
   const { preferences, updatePreferences } = useWorkspacePreferences()
   const [pickerOpen, setPickerOpen] = useState(false)
+  // The toggle moves between the list and the stage, so focus follows it.
+  const { sidebarOpen } = preferences
+  const listToggleRef = useRef<HTMLButtonElement>(null)
+  const listToggled = useRef(false)
+  useEffect(() => {
+    if (!listToggled.current) return
+    listToggled.current = false
+    listToggleRef.current?.focus({ preventScroll: true })
+  }, [sidebarOpen])
 
   useEffect(() => {
     let active = true
@@ -230,7 +239,25 @@ export default function HomePlayer({
     opened && lesson
       ? [playingUnit?.title, lesson.title].filter(Boolean).join(' · ')
       : 'Choose a lesson'
-  const sidebarOpen = preferences.sidebarOpen
+  const listToggle = (
+    <button
+      ref={listToggleRef}
+      type="button"
+      aria-label={sidebarOpen ? 'Hide lesson list' : 'Show lesson list'}
+      aria-expanded={sidebarOpen}
+      onClick={() => {
+        listToggled.current = true
+        updatePreferences({ sidebarOpen: !sidebarOpen })
+      }}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500"
+    >
+      {sidebarOpen ? (
+        <PanelLeftClose aria-hidden="true" size={18} />
+      ) : (
+        <PanelLeftOpen aria-hidden="true" size={18} />
+      )}
+    </button>
+  )
   const navigator = (
     <LessonNavigator
       units={content.units}
@@ -245,48 +272,30 @@ export default function HomePlayer({
 
   return (
     <section
-      className={`mt-4 grid gap-4 select-none! ${sidebarOpen ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : 'lg:grid-cols-[3.5rem_minmax(0,1fr)]'}`}
+      className={`mt-4 grid gap-4 select-none! ${sidebarOpen ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : ''}`}
       aria-labelledby="home-player-heading"
     >
       <h2 id="home-player-heading" className="sr-only">
         {content.course.title}
       </h2>
 
-      {isDesktop && hasLessons && (
+      {isDesktop && sidebarOpen && hasLessons && (
         // The list fills the height of the practice area and scrolls inside
         // it, so a long course never pushes the keyboard down.
         <aside aria-label="Course" className="relative min-h-96">
           <div className="absolute inset-0 flex flex-col rounded-3xl bg-card p-2 shadow-card">
-            <div
-              className={`flex items-center gap-2 ${sidebarOpen ? 'py-1 pl-3' : 'justify-center'}`}
-            >
-              {sidebarOpen && (
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold text-ink">
-                    {content.course.title}
-                  </p>
-                  <p className="text-xs font-medium tabular-nums text-subtle">
-                    {completedLessons} of {allLessons.length} lessons
-                  </p>
-                </div>
-              )}
-              <button
-                type="button"
-                aria-label={
-                  sidebarOpen ? 'Hide lesson list' : 'Show lesson list'
-                }
-                aria-expanded={sidebarOpen}
-                onClick={() => updatePreferences({ sidebarOpen: !sidebarOpen })}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500"
-              >
-                {sidebarOpen ? (
-                  <PanelLeftClose aria-hidden="true" size={18} />
-                ) : (
-                  <PanelLeftOpen aria-hidden="true" size={18} />
-                )}
-              </button>
+            <div className="flex items-center gap-2 py-1 pl-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-bold text-ink">
+                  {content.course.title}
+                </p>
+                <p className="text-xs font-medium tabular-nums text-subtle">
+                  {completedLessons} of {allLessons.length} lessons
+                </p>
+              </div>
+              {listToggle}
             </div>
-            {sidebarOpen && navigator}
+            {navigator}
           </div>
         </aside>
       )}
@@ -327,6 +336,7 @@ export default function HomePlayer({
           <div className="outline-none" data-typing-area tabIndex={-1}>
             <TypingStage
               title={isDesktop ? lessonLabel : undefined}
+              leading={isDesktop && !sidebarOpen ? listToggle : undefined}
               session={session.currentSession}
               stats={
                 <TypingStats
