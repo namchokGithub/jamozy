@@ -104,15 +104,11 @@
 
 /* Warm shadows; dark theme swaps them for neutral ones. */
 :root {
-  --shadow-panel: 0 20px 55px -35px rgba(87, 65, 45, 0.45);
   --shadow-card: 0 14px 35px -28px rgba(54, 41, 31, 0.7);
   --shadow-soft: 0 0 24px -16px rgba(87, 65, 45, 0.35);
   --shadow-popover: 0 18px 40px -24px rgba(54, 41, 31, 0.5);
 }
 
-@utility shadow-panel {
-  box-shadow: var(--shadow-panel);
-}
 @utility shadow-card {
   box-shadow: var(--shadow-card);
 }
@@ -205,7 +201,6 @@
   --color-glyph-pending: #7a8492;
   --color-key-label: #a3adba;
 
-  --shadow-panel: 0 20px 55px -35px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 14px 35px -28px rgba(0, 0, 0, 0.8);
   --shadow-soft: 0 0 24px -16px rgba(0, 0, 0, 0.6);
   --shadow-popover: 0 18px 40px -24px rgba(0, 0, 0, 0.75);

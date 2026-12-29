@@ -77,7 +77,7 @@ export default function SettingsPage() {
           Choose a calm setup that helps you focus on your next character.
         </p>
       </header>
-      <div className="mt-5 divide-y divide-line-soft rounded-3xl border border-line bg-card px-5 shadow-panel sm:px-7">
+      <div className="mt-5 divide-y divide-line-soft rounded-3xl border border-line bg-card px-5 shadow-card sm:px-7">
         <SettingsSection
           icon={<Volume2 aria-hidden="true" size={18} />}
           accent="coral"

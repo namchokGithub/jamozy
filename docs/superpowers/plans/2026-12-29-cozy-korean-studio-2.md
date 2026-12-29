@@ -1,6 +1,6 @@
 # Cozy Korean Studio 2.0 UI/UX Enhancement Plan
 
-**Status:** Approved. U1 to U3 are implemented and uncommitted; the user still needs to check them by eye. U4 is next.
+**Status:** Approved. U1 to U3 are committed. U4 is implemented and uncommitted; it waits for the user's visual review. U5 and U6 are next.
 
 **Changes from the plan while building U1 to U3:**
 
@@ -16,6 +16,13 @@
 **Principle:** Cozy outside, precise inside.
 
 **Scope:** Learner pages: Home, Course Map, Lesson, Review, Weak Jamo, Profile, Settings, and the auth modal. Admin and `/dev/*` pages only inherit token changes.
+
+**Changes from the plan while building U4:**
+
+- Every lesson row shows its count, such as `5 / 5`, because [[DEC-043]] requires it.
+- The review reminder stays below the banner. It loads late, and above the banner it would push the page down.
+- `localStorage` holds only the lesson-list choice so far; U7 adds the other two.
+- The page still scrolls to reach the finger guide at 1280×720. The height target needs U5 to U7.
 
 ## 1. What the review found
 
@@ -167,13 +174,13 @@ U1 is a bug fix and can ship alone today. After U3, U5 and U6 touch different fi
 
 ### U4: Workspace, sidebar, and mobile sheet (P0 and P1)
 
-- [ ] Create `src/features/home/LessonNavigator.tsx`: units as disclosures with completed/total, the current unit open, lessons as rows.
-- [ ] Each row shows one status icon with text for screen readers, the title, and `3/7` only while in progress. The active row has a mint fill and `aria-current`.
-- [ ] Rebuild the `HomePlayer.tsx` layout as sidebar plus practice area. Add the collapse button and the sheet below 1024px.
-- [ ] Update `CourseListPage.tsx`: wide layout, compact banner below the workspace, then the Learning Path. Keep both headings.
-- [ ] Update `HomePlayerSkeleton.tsx` to the same dimensions. The fallback `OnePageLearningPlayer` uses the same practice area without the sidebar.
-- [ ] Create `src/features/typing/workspace-preferences.ts` (logic, with a test). It stores sidebar, hand strip, and Focus Mode on the device.
-- [ ] **Check:** choosing a lesson opens it without a scroll; collapsing keeps the session; Tab, Enter, and Space work through the list; one keystroke causes 0 `LessonNavigator` commits unless progress changed (repeat the F12 probe).
+- [x] Create `src/features/home/LessonNavigator.tsx`: units as disclosures with completed/total, the current unit open, lessons as rows.
+- [x] Each row shows one status icon with text for screen readers, the title, and `3/7` only while in progress. The active row has a mint fill and `aria-current`.
+- [x] Rebuild the `HomePlayer.tsx` layout as sidebar plus practice area. Add the collapse button and the sheet below 1024px.
+- [x] Update `CourseListPage.tsx`: wide layout, compact banner below the workspace, then the Learning Path. Keep both headings.
+- [x] Update `HomePlayerSkeleton.tsx` to the same dimensions. The fallback `OnePageLearningPlayer` uses the same practice area without the sidebar.
+- [x] Create `src/features/typing/workspace-preferences.ts` (logic, with a test). It stores sidebar, hand strip, and Focus Mode on the device.
+- [x] **Check:** choosing a lesson opens it without a scroll; collapsing keeps the session; Tab, Enter, and Space work through the list; one keystroke causes 0 `LessonNavigator` commits unless progress changed (repeat the F12 probe).
 
 ### U5: Typing stage (P0)
 

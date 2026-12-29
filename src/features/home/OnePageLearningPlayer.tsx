@@ -171,7 +171,7 @@ export default function OnePageLearningPlayer({
 
   return (
     <section
-      className="mt-2 rounded-3xl border border-lavender-300 bg-card p-5 shadow-panel select-none! sm:p-7"
+      className="mt-4 select-none!"
       aria-labelledby="one-page-player-heading"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -205,10 +205,8 @@ export default function OnePageLearningPlayer({
 
       {active && session && !finished ? (
         <div className="mt-4 outline-none" data-typing-area tabIndex={-1}>
-          <p className="text-sm font-semibold text-coral-600">
-            {active.lesson.title}
-          </p>
           <TypingStage
+            title={active.lesson.title}
             session={session.currentSession}
             stats={
               <TypingStats

@@ -8,6 +8,8 @@ interface ModalProps extends PropsWithChildren {
   closeLabel?: string
   /** Width class for the dialog panel; defaults to a small dialog. */
   sizeClassName?: string
+  /** `bottom` opens as a sheet at the lower edge, for long lists on phones. */
+  placement?: 'center' | 'bottom'
   onClose: () => void
 }
 
@@ -17,6 +19,7 @@ export function Modal({
   title,
   closeLabel = 'Close',
   sizeClassName = 'max-w-sm',
+  placement = 'center',
   onClose,
 }: ModalProps) {
   const titleId = useId()
@@ -50,7 +53,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/30 p-4"
+      className={`fixed inset-0 z-50 grid justify-items-center bg-ink/30 ${placement === 'bottom' ? 'items-end p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'items-center p-4'}`}
       onClick={onClose}
     >
       <section

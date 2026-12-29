@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check } from 'lucide-react'
+import { ListTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import type { HomePlayerData } from '../../application/get-home-player'
 import {
   homeLessonProgress,
@@ -19,6 +19,10 @@ import { useHomeServices } from './home-services'
 import { prefetchHangulTargets } from '../typing/prefetch-hangul-targets'
 import { sessionKeystrokes } from '../typing/live-typing-stats'
 import { useCombo } from '../typing/useCombo'
+import { useWorkspacePreferences } from '../typing/workspace-preferences'
+import { Modal } from '../../components/ui/Modal'
+import LessonNavigator from './LessonNavigator'
+import { useIsDesktop } from './useIsDesktop'
 import {
   useResolvedSoundSettings,
   type SoundSettings,
@@ -30,28 +34,6 @@ interface HomePlayerProps {
   liveProgress: Promise<Progress[] | null>
   settings: SoundSettings | Promise<SoundSettings>
   random?: () => number
-}
-
-// Lesson cards: Mint marks a finished lesson, Coral one under way.
-const lessonCardLooks = {
-  completed: {
-    label: 'Completed',
-    border: 'border-mint-200',
-    bar: 'bg-mint-500',
-    chip: 'bg-mint-100 text-mint-700',
-  },
-  inProgress: {
-    label: 'In progress',
-    border: 'border-line',
-    bar: 'bg-rose-400',
-    chip: 'bg-rose-50 text-rose-700',
-  },
-  notStarted: {
-    label: 'Not started',
-    border: 'border-line',
-    bar: 'bg-line-strong',
-    chip: 'bg-sand text-subtle',
-  },
 }
 
 const toProgressMap = (progress: Progress[]) =>
@@ -108,6 +90,9 @@ export default function HomePlayer({
   // Exercises completed on this device that the outbox may not have written.
   const [localDone, setLocalDone] = useState(initialPending)
   const { combo, recordComboKey, resetCombo } = useCombo()
+  const isDesktop = useIsDesktop()
+  const { preferences, updatePreferences } = useWorkspacePreferences()
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -218,11 +203,18 @@ export default function HomePlayer({
     ],
   )
 
+  const chooseLesson = useCallback(
+    (ref: HomeLessonRef) => {
+      resetCombo()
+      setPickerOpen(false)
+      open(ref)
+    },
+    [open, resetCombo],
+  )
+
   const visibleUnitId = opened
     ? (selectedUnitId ?? unitId ?? content.units[0]?.id)
     : resolveHomeResume(content.units, resume)?.unitId
-  const visibleUnit =
-    content.units.find(({ id }) => id === visibleUnitId) ?? content.units[0]
   const active = opened && session ? exercises[session.currentIndex] : undefined
   const hasLessons = content.units.some(({ lessons }) => lessons.length > 0)
   const nextKey =
@@ -231,145 +223,142 @@ export default function HomePlayer({
     ? [active.meaningTh, active.meaningEn].filter(Boolean).join(' : ')
     : ''
 
+  const allLessons = content.units.flatMap(({ lessons }) => lessons)
+  const completedLessons = allLessons.filter(({ id }) => isCompleted(id)).length
+  const playingUnit = content.units.find(({ id }) => id === unitId)
+  const lessonLabel =
+    opened && lesson
+      ? [playingUnit?.title, lesson.title].filter(Boolean).join(' · ')
+      : 'Choose a lesson'
+  const sidebarOpen = preferences.sidebarOpen
+  const navigator = (
+    <LessonNavigator
+      units={content.units}
+      progressByLesson={progressByLesson}
+      localDone={localDone}
+      currentLessonId={opened ? lesson?.id : undefined}
+      openUnitId={visibleUnitId}
+      onOpenUnit={selectUnit}
+      onSelectLesson={chooseLesson}
+    />
+  )
+
   return (
     <section
-      className="mt-5 rounded-3xl border border-lavender-300 bg-card p-3 shadow-panel sm:p-7 select-none!"
+      className={`mt-4 grid gap-4 select-none! ${sidebarOpen ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : 'lg:grid-cols-[3.5rem_minmax(0,1fr)]'}`}
       aria-labelledby="home-player-heading"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-lavender-600">
-            TYPE, ONE STEP AT A TIME
-          </p>
-          <h2
-            id="home-player-heading"
-            className="mt-1 text-2xl font-bold tracking-tight text-ink"
-          >
-            {content.course.title}
-          </h2>
-        </div>
-      </div>
+      <h2 id="home-player-heading" className="sr-only">
+        {content.course.title}
+      </h2>
 
-      {active && session && lesson ? (
-        <div className="mt-1 outline-none" data-typing-area tabIndex={-1}>
-          <TypingStage
-            session={session.currentSession}
-            stats={
-              <TypingStats
-                className="min-h-5"
-                startedAt={session.startedAt}
-                keystrokes={sessionKeystrokes(session)}
-                combo={combo}
-                position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
-              />
-            }
-            meaning={meaning}
-            romanization={active.romanization}
-            targetClassName="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
-            targetSize={homeTargetSize(session.currentSession.targetText)}
-          />
-          <TypingKeyboardPanel
-            nextKey={nextKey}
-            getExpectedKey={expectedKeyNow}
-            onKeyPress={handleKeyPress}
-            sound={soundSettings}
-            exerciseId={active.id}
-            hint={active.hint}
-          />
-        </div>
-      ) : opened || !hasLessons ? (
-        <div className="mt-4 rounded-3xl border border-dashed border-line-strong bg-surface/60 p-6 text-center text-sm text-muted">
-          Pick a lesson above to start.
-        </div>
-      ) : null}
-
-      <nav
-        className="mt-5 flex max-w-full gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible"
-        aria-label="Choose unit"
-      >
-        {content.units.map((unit) => (
-          <button
-            key={unit.id}
-            type="button"
-            aria-pressed={unit.id === visibleUnit?.id}
-            onClick={() => selectUnit(unit.id)}
-            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition sm:shrink sm:whitespace-normal ${unit.id === visibleUnit?.id ? 'border-lavender-500 bg-lavender-200 text-lavender-700' : 'border-line-soft bg-transparent text-subtle hover:border-lavender-400 hover:text-muted'}`}
-          >
-            {unit.title}
-          </button>
-        ))}
-      </nav>
-
-      {visibleUnit && (
-        <div className="mt-5 border-t border-line-soft pt-5">
-          <h3 className="text-xl font-bold tracking-tight text-ink">
-            {visibleUnit.title}
-          </h3>
-          {visibleUnit.description && (
-            <p className="mt-1 text-sm text-muted">{visibleUnit.description}</p>
-          )}
-          <nav
-            className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:overflow-visible sm:px-0 sm:pb-0"
-            aria-label={`Lessons in ${visibleUnit.title}`}
-          >
-            {visibleUnit.lessons.map((entry, index) => {
-              const { done, total } = homeLessonProgress(
-                entry,
-                progressByLesson.get(entry.id) ?? null,
-                localDone.get(entry.id),
-              )
-              const current = opened && entry.id === lesson?.id
-              const status =
-                done >= total && total > 0
-                  ? 'completed'
-                  : done > 0
-                    ? 'inProgress'
-                    : 'notStarted'
-              const look = lessonCardLooks[status]
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  aria-current={current ? 'true' : undefined}
-                  onClick={() => {
-                    resetCombo()
-                    open({ unitId: visibleUnit.id, lessonId: entry.id })
-                  }}
-                  className={`flex w-44 shrink-0 flex-col rounded-3xl border bg-card p-4 text-left shadow-card transition hover:-translate-y-0.5 sm:w-auto ${current ? 'border-rose-400 ring-1 ring-rose-400' : look.border}`}
-                >
-                  <span className="w-fit rounded-lg bg-lavender-100 px-2 py-1 text-xs font-bold text-lavender-600">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="mt-3 text-base font-bold text-ink">
-                    {entry.title}
-                  </span>
-                  <span className="mt-3 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
-                      <span
-                        className={`block h-full rounded-full ${look.bar}`}
-                        style={{
-                          width: `${total === 0 ? 0 : (done / total) * 100}%`,
-                        }}
-                      />
-                    </span>
-                    <span className="text-xs font-semibold text-muted">
-                      {done} / {total}
-                    </span>
-                  </span>
-                  <span
-                    className={`mt-3 flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${look.chip}`}
-                  >
-                    {status === 'completed' && (
-                      <Check aria-hidden="true" size={12} />
-                    )}
-                    {look.label}
-                  </span>
-                </button>
-              )
-            })}
-          </nav>
-        </div>
+      {isDesktop && hasLessons && (
+        // The list fills the height of the practice area and scrolls inside
+        // it, so a long course never pushes the keyboard down.
+        <aside aria-label="Course" className="relative min-h-96">
+          <div className="absolute inset-0 flex flex-col rounded-3xl bg-card p-2 shadow-card">
+            <div
+              className={`flex items-center gap-2 ${sidebarOpen ? 'py-1 pl-3' : 'justify-center'}`}
+            >
+              {sidebarOpen && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-bold text-ink">
+                    {content.course.title}
+                  </p>
+                  <p className="text-xs font-medium tabular-nums text-subtle">
+                    {completedLessons} of {allLessons.length} lessons
+                  </p>
+                </div>
+              )}
+              <button
+                type="button"
+                aria-label={
+                  sidebarOpen ? 'Hide lesson list' : 'Show lesson list'
+                }
+                aria-expanded={sidebarOpen}
+                onClick={() => updatePreferences({ sidebarOpen: !sidebarOpen })}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-ink-muted transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-coral-500"
+              >
+                {sidebarOpen ? (
+                  <PanelLeftClose aria-hidden="true" size={18} />
+                ) : (
+                  <PanelLeftOpen aria-hidden="true" size={18} />
+                )}
+              </button>
+            </div>
+            {sidebarOpen && navigator}
+          </div>
+        </aside>
       )}
+
+      <div className="min-w-0">
+        {!isDesktop && hasLessons && (
+          <>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setPickerOpen(true)}
+              className="mb-3 flex min-h-11 w-full items-center gap-2.5 rounded-2xl bg-card px-4 py-2 text-left text-sm font-bold text-ink shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral-500"
+            >
+              <ListTree
+                aria-hidden="true"
+                size={17}
+                className="shrink-0 text-lavender-600"
+              />
+              <span className="min-w-0 flex-1 truncate">{lessonLabel}</span>
+              <span className="shrink-0 text-xs font-semibold text-subtle">
+                Change
+              </span>
+            </button>
+            <Modal
+              open={pickerOpen}
+              title="Choose a lesson"
+              placement="bottom"
+              onClose={() => setPickerOpen(false)}
+            >
+              <div className="mt-3 flex max-h-[65dvh] flex-col">
+                {navigator}
+              </div>
+            </Modal>
+          </>
+        )}
+
+        {active && session && lesson ? (
+          <div className="outline-none" data-typing-area tabIndex={-1}>
+            <TypingStage
+              title={isDesktop ? lessonLabel : undefined}
+              session={session.currentSession}
+              stats={
+                <TypingStats
+                  className="min-h-5"
+                  startedAt={session.startedAt}
+                  keystrokes={sessionKeystrokes(session)}
+                  combo={combo}
+                  position={`${Math.min(session.currentIndex + 1, exercises.length)} / ${exercises.length}`}
+                />
+              }
+              meaning={meaning}
+              romanization={active.romanization}
+              targetClassName="mt-3 text-6xl font-bold tracking-wide sm:text-7xl"
+              targetSize={homeTargetSize(session.currentSession.targetText)}
+            />
+            <TypingKeyboardPanel
+              nextKey={nextKey}
+              getExpectedKey={expectedKeyNow}
+              onKeyPress={handleKeyPress}
+              sound={soundSettings}
+              exerciseId={active.id}
+              hint={active.hint}
+            />
+          </div>
+        ) : opened || !hasLessons ? (
+          <div className="rounded-3xl bg-card p-6 text-center text-sm text-muted shadow-card">
+            {hasLessons
+              ? 'Pick a lesson to start.'
+              : 'New lessons are on their way.'}
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }

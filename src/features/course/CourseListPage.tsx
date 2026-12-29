@@ -34,7 +34,7 @@ export default function CourseListPage() {
     useLoaderData() as CourseListLoaderData
 
   return (
-    <main className="flex min-h-dvh flex-col overflow-hidden bg-page px-4 py-5 text-ink sm:px-6 sm:py-8 select-none!">
+    <main className="flex min-h-dvh flex-col overflow-hidden bg-page px-4 py-4 text-ink select-none! sm:px-6">
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
         aria-hidden="true"
@@ -43,7 +43,7 @@ export default function CourseListPage() {
         <div className="absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-sage/50 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col">
         <header className="flex items-center justify-between">
           <Link
             to="/"
@@ -52,7 +52,7 @@ export default function CourseListPage() {
             <img
               src="/templates/jamozy-hanguk-180x180.png"
               alt=""
-              className="h-11 w-11 object-contain sm:h-15 sm:w-15"
+              className="h-11 w-11 object-contain"
             />
             <span className="text-xl font-bold tracking-tight">Jamozy</span>
           </Link>
@@ -104,20 +104,16 @@ export default function CourseListPage() {
           </Await>
         </Suspense>
 
-        <section className="relative mt-5 overflow-hidden rounded-3xl border border-line-soft bg-card px-6 py-8 shadow-panel sm:px-10 sm:py-11 select-none!">
-          <div
-            className="absolute -right-10 -top-12 h-52 w-52 rounded-full bg-peach-100/50"
-            aria-hidden="true"
-          />
-          <div className="relative max-w-xl">
+        <section className="relative mt-8 overflow-hidden rounded-3xl bg-card px-6 py-6 shadow-card select-none! sm:px-8">
+          <div className="relative max-w-xl sm:pr-32">
             <p className="flex items-center gap-2 text-sm font-semibold text-coral-600">
               <Sparkles aria-hidden="true" size={16} />
               YOUR KOREAN CORNER
             </p>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Learn Hangul, at your pace.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-7 text-muted sm:text-lg">
+            <p className="mt-2 max-w-lg text-base leading-7 text-muted">
               A calm little space to build your Korean typing confidence, one
               lesson at a time.
             </p>
@@ -126,7 +122,7 @@ export default function CourseListPage() {
           <img
             src={mascot}
             alt=""
-            className="pointer-events-none absolute -bottom-9 right-1 hidden w-48 rotate-6 drop-shadow-[0_18px_14px_rgba(103,74,51,0.18)] sm:block md:right-10 md:w-56"
+            className="pointer-events-none absolute -bottom-5 right-6 hidden w-36 rotate-6 sm:block"
           />
         </section>
 
@@ -402,7 +398,7 @@ function LearningPathSection({
             </p>
           </div>
         ) : (
-          <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course, index) => (
               <li key={course.id}>
                 <Link
