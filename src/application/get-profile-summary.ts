@@ -6,6 +6,11 @@ import {
   type UserStats,
 } from '../domain/models/user-profile'
 import {
+  deviceTimeZone,
+  emptyPlayerStats,
+  type PlayerStats,
+} from '../domain/models/player-stats'
+import {
   emptySessionAggregate,
   type SessionAggregate,
 } from '../domain/models/session-aggregate'
@@ -20,6 +25,8 @@ export interface ProfileSummary {
   expToNextLevel: number
   stats: UserStats
   sessionAggregate: SessionAggregate
+  playerStats: PlayerStats
+  timeZone: string
 }
 
 export async function getProfileSummary(
@@ -77,5 +84,7 @@ export async function getProfileSummary(
         sessionAggregate.totalTypingTimeSeconds,
     },
     sessionAggregate,
+    playerStats: resolved.playerStats ?? emptyPlayerStats(),
+    timeZone: resolved.timezone ?? deviceTimeZone(),
   }
 }

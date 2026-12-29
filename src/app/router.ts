@@ -12,10 +12,12 @@ import {
   LocalReviewRepository,
   LocalUserProfileRepository,
   LocalJamoStatsRepository,
+  LocalPeriodStatsRepository,
 } from '../infrastructure/local/local-repositories'
 import { LocalSessionSubmissionRepository } from '../infrastructure/local/local-session-submission-repository'
 import { FirebaseSessionSubmissionRepository } from '../infrastructure/firebase/repositories/firebase-session-submission-repository'
 import { FirebaseJamoStatsRepository } from '../infrastructure/firebase/repositories/firestore-jamo-stats'
+import { FirebasePeriodStatsRepository } from '../infrastructure/firebase/repositories/firestore-period-stats'
 import { LocalRebirthRepository } from '../infrastructure/local/local-rebirth-repository'
 import { FirebaseRebirthRepository } from '../infrastructure/firebase/repositories/firebase-rebirth-repository'
 import { LocalGuestMigrationRepository } from '../infrastructure/local/local-guest-migration-repository'
@@ -109,6 +111,7 @@ const learners = createLearnerRepositories({
     userProfileRepo: localUserProfileRepo,
     sessionSubmissionRepo: new LocalSessionSubmissionRepository(),
     jamoStatsRepo: new LocalJamoStatsRepository(),
+    periodStatsRepo: new LocalPeriodStatsRepository(),
   },
   authenticated: {
     progressRepo: firebaseProgressRepo,
@@ -116,6 +119,7 @@ const learners = createLearnerRepositories({
     userProfileRepo: firebaseUserProfileRepo,
     sessionSubmissionRepo: new FirebaseSessionSubmissionRepository(),
     jamoStatsRepo: new FirebaseJamoStatsRepository(),
+    periodStatsRepo: new FirebasePeriodStatsRepository(),
   },
   rebirth: {
     guest: new LocalRebirthRepository(),
@@ -128,6 +132,7 @@ const {
   userProfileRepo,
   sessionSubmissionRepo,
   jamoStatsRepo,
+  periodStatsRepo,
   rebirthRepo,
   getActiveUser,
 } = learners
@@ -369,6 +374,10 @@ export const router = createBrowserRouter([
     loader: createProfileLoader({
       userProfileRepo,
       progressRepo,
+      periodStatsRepo,
+      jamoStatsRepo,
+      homeContentRepo,
+      lessonRepo,
       ensureUser: getActiveUser,
     }),
     action: createRebirthAction({ rebirthRepo, ensureUser: getActiveUser }),

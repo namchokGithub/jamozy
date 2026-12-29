@@ -1,16 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createProfileLoader } from './ProfilePage.loader'
 import {
+  FakeJamoStatsRepository,
+  FakeLessonRepository,
+  FakePeriodStatsRepository,
   FakeProgressRepository,
   FakeUserProfileRepository,
 } from '../../test/fakes'
+import { emptyPeriodStats } from '../../domain/models/player-stats'
 import { defaultUserProfile } from '../../domain/models/user-profile'
+
+const statsDeps = () => ({
+  periodStatsRepo: new FakePeriodStatsRepository(),
+  jamoStatsRepo: new FakeJamoStatsRepository(),
+  homeContentRepo: { getHomeContent: async () => null },
+  lessonRepo: new FakeLessonRepository(),
+})
 
 describe('createProfileLoader', () => {
   it('signs in, then returns zeroed exp/level/stats for a brand-new user', async () => {
     const ensureUser = vi.fn().mockResolvedValue({ uid: 'user1' })
     const userProfileRepo = new FakeUserProfileRepository()
     const loader = createProfileLoader({
+      ...statsDeps(),
       userProfileRepo,
       progressRepo: new FakeProgressRepository(),
       ensureUser,
@@ -34,6 +46,7 @@ describe('createProfileLoader', () => {
       stats: { ...profile.stats, lessonsCompleted: 5 },
     })
     const loader = createProfileLoader({
+      ...statsDeps(),
       userProfileRepo,
       progressRepo: new FakeProgressRepository(),
       ensureUser: vi.fn().mockResolvedValue({ uid: 'user1' }),
@@ -82,6 +95,7 @@ describe('createProfileLoader', () => {
       completedAt: null,
     })
     const loader = createProfileLoader({
+      ...statsDeps(),
       userProfileRepo,
       progressRepo,
       ensureUser: vi.fn().mockResolvedValue({ uid: 'user1' }),
@@ -90,5 +104,19 @@ describe('createProfileLoader', () => {
     const data = await loader()
 
     expect(data.summary.stats.lessonsCompleted).toBe(2)
+  })
+
+  it('returns stats alongside summary', async () => {
+    const loader = createProfileLoader({
+      ...statsDeps(),
+      userProfileRepo: new FakeUserProfileRepository(),
+      progressRepo: new FakeProgressRepository(),
+      ensureUser: vi.fn().mockResolvedValue({ uid: 'user1' }),
+    })
+
+    const data = await loader()
+
+    expect(data.summary.exp).toBe(0)
+    expect(data.stats.periods.today).toEqual(emptyPeriodStats())
   })
 })

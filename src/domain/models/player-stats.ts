@@ -147,17 +147,15 @@ export function periodStatsFrom(session: LearningSession): PeriodStats {
   }
 }
 
-function addPeriod(current: PeriodStats | null, next: PeriodStats): PeriodStats {
-  const base = { ...emptyPeriodStats(), ...current }
-  return Object.fromEntries(
-    Object.entries(next).map(([key, value]) => [
-      key,
-      (base[key as keyof PeriodStats] ?? 0) + value,
-    ]),
-  ) as unknown as PeriodStats
+/** Sum of both; a field missing from a stored doc on either side reads as 0. */
+export function addPeriodStats(current: PeriodStats | null, next: PeriodStats): PeriodStats {
+  const sum = emptyPeriodStats()
+  for (const key of Object.keys(sum) as Array<keyof PeriodStats>)
+    sum[key] = (current?.[key] ?? 0) + (next[key] ?? 0)
+  return sum
 }
 
-const dayAfter = (date: string) => {
+export const dayAfter = (date: string) => {
   const next = new Date(`${date}T00:00:00Z`)
   next.setUTCDate(next.getUTCDate() + 1)
   return next.toISOString().slice(0, 10)
@@ -206,8 +204,8 @@ export function applySessionStats(
   )
   const month = date.slice(0, 7)
   const period = periodStatsFrom(session)
-  const daily = addPeriod(current.daily, period)
-  const monthly = addPeriod(current.monthly, period)
+  const daily = addPeriodStats(current.daily, period)
+  const monthly = addPeriodStats(current.monthly, period)
   const player = { ...emptyPlayerStats(), ...current.player }
   return {
     date,
